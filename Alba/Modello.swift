@@ -33,8 +33,15 @@ struct Impostazioni: Codable, Equatable {
     /// Posizione di casa (PROGETTO §6.7). Ogni modifica vale dopo 12 ore: fino ad allora vale la precedente.
     var casa: Casa?
     var casaPrecedente: Casa?
+    /// Ultima suoneria usata con «Vado a dormire ora» (rawValue di Suoneria). nil = «Classica».
+    var suonoDormire: String?
+    /// Volume di tutte le sveglie suonate dall'app: posizione del cursore da 0,1 a 1. nil = al massimo.
+    var volumeSveglia: Double?
 
     var suoneriaProgressiva: Suoneria { suonoProgressiva.flatMap(Suoneria.init(rawValue:)) ?? .dolce }
+    var suoneriaDormire: Suoneria { suonoDormire.flatMap(Suoneria.init(rawValue:)) ?? .normale }
+    /// Tetto in dB del suono dell'app. Cursore lineare in dB (scala dell'orecchio): da -36 a 0 dB, mai muto.
+    var dbSveglia: Double { 40 * (min(max(volumeSveglia ?? 1, 0.1), 1) - 1) }
 }
 
 struct Casa: Codable, Equatable {
@@ -71,7 +78,8 @@ struct Sveglia: Codable, Equatable, Identifiable {
 
 /// Suonerie dell'app. I valori rawValue sono salvati nel JSON: non rinominarli.
 enum Suoneria: String, Codable, CaseIterable, Identifiable {
-    case dolce, chiaro, brezza, normale, campanelli, energica, allegro
+    // l'ordine qui è l'ordine nelle liste; i file li crea scripts/genera_suoni.py
+    case dolce, chiaro, brezza, arpa, rugiada, normale, campanelli, digitale, melodia, energica, allegro, meccanica, ritmo
     var id: String { rawValue }
     var file: String { "\(rawValue).wav" }
     var nome: String {
@@ -79,17 +87,23 @@ enum Suoneria: String, Codable, CaseIterable, Identifiable {
         case .dolce: "Alba"
         case .chiaro: "Mattino chiaro"
         case .brezza: "Brezza"
+        case .arpa: "Arpa"
+        case .rugiada: "Rugiada"
         case .normale: "Classica"
         case .campanelli: "Campanelli"
+        case .digitale: "Digitale"
+        case .melodia: "Melodia"
         case .energica: "Energica"
         case .allegro: "Allegro"
+        case .meccanica: "Meccanica"
+        case .ritmo: "Ritmo"
         }
     }
     var categoria: Categoria {
         switch self {
-        case .dolce, .chiaro, .brezza: .dolci
-        case .normale, .campanelli: .normali
-        case .energica, .allegro: .energiche
+        case .dolce, .chiaro, .brezza, .arpa, .rugiada: .dolci
+        case .normale, .campanelli, .digitale, .melodia: .normali
+        case .energica, .allegro, .meccanica, .ritmo: .energiche
         }
     }
 

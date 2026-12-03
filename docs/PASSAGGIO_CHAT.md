@@ -81,7 +81,7 @@ Documenti nel repository:
 ## Cosa fa l'app adesso (build 12)
 
 - **Sveglie:** ripetute o una tantum. Sono bloccate nelle 2 ore prima: per modificarle serve il tag. Niente snooze.
-- **«Vado a dormire ora»:** propone orari calcolati sui cicli di sonno (15 minuti per addormentarsi, cicli da 90 minuti, consigliati 5). Si può ritoccare l'orario di ±1 minuto. Dopo il salvataggio preme da sola «Vado a letto».
+- **«Vado a dormire ora»:** propone orari calcolati sui cicli di sonno (15 minuti per addormentarsi, cicli da 90 minuti, consigliati 5). Si può ritoccare l'orario di ±1 minuto. Il blocco «Suoneria e volume» ricorda l'ultima suoneria usata qui e regola il volume di tutte le sveglie (tetto in dB al suono dell'app; sistema sempre al massimo). Dopo il salvataggio preme da sola «Vado a letto».
 - **Guardiano e «Vado a letto»:**
   - Il guardiano parte solo con il pulsante «Vado a letto».
   - Tiene l'app viva di notte con un audio muto in loop e alla sveglia suona dall'app.
@@ -133,7 +133,7 @@ Documenti nel repository:
 Altri file:
 
 - `Tests/main.swift`: 100 controlli sulle regole.
-- `scripts/genera_suoni.py`: 8 suoni WAV.
+- `scripts/genera_suoni.py`: 14 suoni WAV (13 suonerie: 5 dolci, 4 normali, 4 energiche; più la sirena). Android usa lo stesso script ma mostra ancora solo le prime 7 suonerie.
 - `scripts/genera_icona.py`: icona.
 - `project.yml`: configurazione XcodeGen. Contiene `UIBackgroundModes: [audio]` e i testi dei permessi di Apple Music e della posizione.
 

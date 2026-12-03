@@ -84,6 +84,9 @@ Ogni occorrenza di una sveglia è una **mattina** (schema deciso col Laboratorio
 ### 6.2 "Vado a dormire ora"
 - Un pulsante grande nella Home. Premendolo l'app propone gli orari a cicli completi: **adesso + 15 min per addormentarsi + k × 90 min**, con k = 3, 4, 5 e 6. Con k = 5 compare "Consigliato".
 - Si sceglie un orario e lo si ritocca con **±1 minuto**. La sveglia è una tantum e segue tutte le regole.
+- Sotto l'interruttore della progressiva c'è il blocco **«Suoneria e volume»**, che si apre sul posto:
+  - **suoneria** di questa sveglia, con anteprima al tocco. L'app ricorda l'ultima usata qui, salvata alla pressione di «Imposta sveglia» (all'inizio «Classica»). Cambiarla dalla lista delle sveglie non cambia la memoria;
+  - **volume** di **tutte** le sveglie: cursore dal 10% al 100%, lineare in dB (da −36 a 0 dB), mai muto, salvato subito. È un tetto al suono dell'app: la progressiva smette di salire a quel livello, senza progressiva la sveglia parte a quel livello. Il volume di sistema resta al massimo con i tasti bloccati e la sirena di sicurezza da +5 minuti resta forte.
 
 ### 6.3 Spegnimento con il tag
 - Vale **qualsiasi tag registrato**. Nell'app c'è la lista dei tag, ognuno con nome e ultima scansione.

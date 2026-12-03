@@ -63,6 +63,12 @@ do {
     verifica(Regole.dbProgressiva(ora: T.addingTimeInterval(600), inizio: inizio, orario: T) == 0, "dopo l'orario resta a 0 dB")
     verifica(Regole.dbProgressiva(ora: inizio.addingTimeInterval(-5), inizio: inizio, orario: T) == -60, "prima dell'inizio -60 dB")
     verifica(Regole.dbProgressiva(ora: T, inizio: T, orario: T) == 0, "senza progressiva subito al massimo")
+    var imp = Impostazioni()
+    verifica(imp.dbSveglia == 0, "volume mai scelto: al massimo")
+    imp.volumeSveglia = 0.5
+    verifica(circa(imp.dbSveglia, -20), "volume a metà: -20 dB")
+    imp.volumeSveglia = 0
+    verifica(circa(imp.dbSveglia, -36), "volume mai sotto -36 dB, mai muto")
 }
 
 // MARK: Vado a letto

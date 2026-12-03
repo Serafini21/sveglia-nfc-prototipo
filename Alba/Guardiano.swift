@@ -32,6 +32,7 @@ final class Guardiano {
     }
     private var mattine: [Mattina] = []
     private var fileProgressiva = Suoneria.dolce.file
+    private var dbMassimo = 0.0
     private var suona: UUID?
     private var player: AVAudioPlayer?
     private var timer: Timer?
@@ -76,6 +77,7 @@ final class Guardiano {
     func aggiorna(_ dati: DatiAlba) {
         mattine = dati.mattine
         fileProgressiva = dati.impostazioni.suoneriaProgressiva.file
+        dbMassimo = dati.impostazioni.dbSveglia
         if timer == nil {
             timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
                 MainActor.assumeIsolated { Guardiano.shared.controlla() }
@@ -298,7 +300,8 @@ final class Guardiano {
 
     private func aggiornaVolume(_ ora: Date) {
         guard let id = suona, let m = mattine.first(where: { $0.id == id }) else { return }
-        let db = Regole.dbProgressiva(ora: ora, inizio: m.inizio, orario: m.orario)
+        // tetto = volume scelto dall'utente: abbassa solo l'app, il volume di sistema resta al massimo (anti-trucco)
+        let db = min(Regole.dbProgressiva(ora: ora, inizio: m.inizio, orario: m.orario), dbMassimo)
         player?.volume = Float(pow(10, db / 20))
         // in dB e non in percentuale: i valori bassi risulterebbero tutti "0%"
         let minuto = Int(ora.timeIntervalSince(m.inizio) / 60)

@@ -324,19 +324,7 @@ struct ProgressivaView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     EtichettaSezione(testo: "Suono")
-                    ForEach(Suoneria.Categoria.allCases) { categoria in
-                        let suoni = Suoneria.allCases.filter { $0.categoria == categoria }
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(categoria.nome).font(.inter(12)).foregroundStyle(Tema.testo3).padding(.leading, 4)
-                            VStack(spacing: 0) {
-                                ForEach(suoni) { s in
-                                    riga(s)
-                                    if s != suoni.last { Divider().overlay(Tema.bordo) }
-                                }
-                            }
-                            .background(Tema.superficie, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        }
-                    }
+                    ListaSuonerie(scelta: stato.dati.impostazioni.suoneriaProgressiva, scegli: scegli)
                     Text("Tocca un suono per ascoltarlo.").font(.inter(13)).foregroundStyle(Tema.testo2)
                 }
                 .opacity(stato.dati.impostazioni.progressiva ? 1 : 0.4)
@@ -347,13 +335,45 @@ struct ProgressivaView: View {
         .onDisappear { Anteprima.shared.ferma() }
     }
 
+    private func scegli(_ s: Suoneria) {
+        Anteprima.shared.suona(s.file)
+        stato.dati.impostazioni.suonoProgressiva = s.rawValue // riscontro immediato; lo Store conferma subito dopo
+        Task { await Store.shared.modifica { $0.impostazioni.suonoProgressiva = s.rawValue } }
+        EventLog.scrivi("Suono della progressiva: \(s.rawValue)")
+    }
+}
+
+/// Suonerie divise per categoria, con la spunta su quella scelta (progressiva e «Vado a dormire ora»).
+struct ListaSuonerie: View {
+    let scelta: Suoneria
+    var sfondo = Tema.superficie
+    let scegli: (Suoneria) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Suoneria.Categoria.allCases) { categoria in
+                let suoni = Suoneria.allCases.filter { $0.categoria == categoria }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(categoria.nome).font(.inter(12)).foregroundStyle(Tema.testo3).padding(.leading, 4)
+                    VStack(spacing: 0) {
+                        ForEach(suoni) { s in
+                            riga(s)
+                            if s != suoni.last { Divider().overlay(Tema.bordo) }
+                        }
+                    }
+                    .background(sfondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+            }
+        }
+    }
+
     private func riga(_ s: Suoneria) -> some View {
-        let scelta = s == stato.dati.impostazioni.suoneriaProgressiva
+        let scelto = s == scelta
         return Button { scegli(s) } label: {
             HStack {
                 Text(s.nome).font(.inter(16)).foregroundStyle(Tema.testo)
                 Spacer()
-                if scelta {
+                if scelto {
                     Image(systemName: "checkmark").foregroundStyle(Tema.ambra).accessibilityLabel("Scelto")
                 }
             }
@@ -362,14 +382,7 @@ struct ProgressivaView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(scelta ? .isSelected : [])
-    }
-
-    private func scegli(_ s: Suoneria) {
-        Anteprima.shared.suona(s.file)
-        stato.dati.impostazioni.suonoProgressiva = s.rawValue // riscontro immediato; lo Store conferma subito dopo
-        Task { await Store.shared.modifica { $0.impostazioni.suonoProgressiva = s.rawValue } }
-        EventLog.scrivi("Suono della progressiva: \(s.rawValue)")
+        .accessibilityAddTraits(scelto ? .isSelected : [])
     }
 }
 
