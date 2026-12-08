@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.os.Looper
+import android.location.LocationRequest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -142,13 +142,15 @@ private fun Sirena(m: Mattina, ora: Long) {
     }
 }
 
-/** Posizione letta solo con l'app aperta: per impostare la casa e, nell'Emergency Stop, per sapere se sei fuori casa. */
+/** Posizione letta solo con l'app aperta: per impostare la casa e, nell'Emergency Stop, per sapere se sei fuori casa.
+ *  Il secondo valore dice perché la posizione non arriva; null se la sta cercando o l'ha trovata. */
 @Composable
-fun rememberPosizione(attiva: Boolean): Pair<Location?, Boolean> {
+fun rememberPosizione(attiva: Boolean): Pair<Location?, String?> {
     val ctx = LocalContext.current
     var posizione by remember { mutableStateOf<Location?>(null) }
     var permesso by remember { mutableStateOf(ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) }
     var negata by remember { mutableStateOf(false) }
+    var spenta by remember { mutableStateOf(false) }
     val chiedi = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         permesso = r[Manifest.permission.ACCESS_FINE_LOCATION] == true
         negata = !permesso
@@ -158,18 +160,31 @@ fun rememberPosizione(attiva: Boolean): Pair<Location?, Boolean> {
     }
     DisposableEffect(attiva, permesso) {
         val lm = ctx.getSystemService(LocationManager::class.java)
-        val ascolta = LocationListener { posizione = it }
+        val ascolta = object : LocationListener {
+            override fun onLocationChanged(l: Location) { posizione = l }
+            // «Posizione» del telefono accesa o spenta dalla tendina: la richiesta resta valida e riparte da sola
+            override fun onProviderEnabled(p: String) { spenta = false }
+            override fun onProviderDisabled(p: String) { spenta = true }
+        }
         if (attiva && permesso) {
+            spenta = !lm.isLocationEnabled
             val provider = if (lm.hasProvider(LocationManager.FUSED_PROVIDER)) LocationManager.FUSED_PROVIDER else LocationManager.GPS_PROVIDER
+            // alta precisione: con la qualità di base il provider «fused» può non accendere il GPS e non dare mai una posizione
+            val richiesta = LocationRequest.Builder(1000L).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).build()
             try {
-                lm.requestLocationUpdates(provider, 1000L, 0f, ascolta, Looper.getMainLooper())
+                lm.requestLocationUpdates(provider, richiesta, ctx.mainExecutor, ascolta)
             } catch (e: SecurityException) {
                 negata = true
             }
         }
         onDispose { lm.removeUpdates(ascolta) }
     }
-    return posizione to negata
+    val problema = when {
+        negata -> "Permesso posizione negato: attivalo in Impostazioni › App › Alba › Autorizzazioni."
+        spenta -> "La posizione del telefono è spenta: attivala dalla tendina in alto (icona «Posizione»)."
+        else -> null
+    }
+    return posizione to problema
 }
 
 /** Incertezza della posizione in metri, -1 se non nota. */
@@ -185,7 +200,7 @@ fun EmergenzaView(dati: DatiAlba, ora: Long) {
     val crediti = dati.impostazioni.creditiEmergenza
     val casa = Regole.casaInVigore(dati.impostazioni, ora)
     // la posizione serve solo se la casa è impostata
-    val (posizione, negata) = rememberPosizione(casa != null)
+    val (posizione, problema) = rememberPosizione(casa != null)
     // solo se è certo (oltre 150 m anche tenendo conto dell'incertezza): altrimenti regole di casa
     val fuoriCasa = posizione?.let { Regole.fuoriCasa(it.latitude, it.longitude, it.incertezza, casa) } ?: false
     val pronta = obiettivo != null && (crediti > 0 || fuoriCasa) && Regole.fraseValida(frase) && !invio
@@ -222,7 +237,7 @@ fun EmergenzaView(dati: DatiAlba, ora: Long) {
         if (casa != null) {
             val testo = when {
                 fuoriCasa -> "📍 Fuori casa"
-                negata -> "Posizione non disponibile: valgono le regole di casa"
+                problema != null -> "Posizione non disponibile: valgono le regole di casa"
                 posizione == null -> "Controllo se sei a casa…"
                 else -> "🏠 Sei a casa"
             }

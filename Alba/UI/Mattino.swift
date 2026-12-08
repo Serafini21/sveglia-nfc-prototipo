@@ -257,11 +257,17 @@ struct PulsanteTenuto: View {
         }
         .opacity(abilitato ? 1 : 0.4)
         .contentShape(Rectangle())
-        .onLongPressGesture(minimumDuration: durata, maximumDistance: 60) {
+        // il gesto serve solo a sapere se il dito è appoggiato: il 5/12 la barra era piena ma iOS non ha
+        // confermato il gesto e l'Emergency non è partito. Ora parte dallo stesso conteggio della barra (come su Android).
+        .onLongPressGesture(minimumDuration: .infinity, maximumDistance: 60, perform: {}) { premuto in
+            inizio = premuto && abilitato ? Date() : nil
+        }
+        .task(id: inizio) {
+            guard let i = inizio else { return }
+            try? await Task.sleep(for: .seconds(durata))
+            guard !Task.isCancelled, inizio == i else { return } // dito sollevato prima della fine
             inizio = nil
             azione()
-        } onPressingChanged: { premuto in
-            inizio = premuto && abilitato ? Date() : nil
         }
         .allowsHitTesting(abilitato)
         .accessibilityLabel("Conferma Emergency Stop tenendo premuto per \(Int(durata)) secondi")

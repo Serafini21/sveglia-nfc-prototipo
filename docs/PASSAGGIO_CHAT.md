@@ -65,6 +65,9 @@ Documenti nel repository:
 
 - **Ultima build che cambia l'app: 12**, commit `0be8a79`, pubblicata il 23 novembre 2026. Tutti i 100 test passano. L'IPA è stato mandato all'utente.
 - **Build 13** (23 novembre 2026): solo riordino della cartella (`archivio/`, `LEGGIMI.md`, questo file, percorsi aggiornati nei due workflow). L'app è uguale alla build 12, quindi non serve reinstallarla.
+- **Build del 3 dicembre 2026** (commit `9ba6437`): blocco «Suoneria e volume» in «Vado a dormire ora», 6 suonerie nuove. Compilata su GitHub (103/103 test), **non ancora installata** (al 7 dicembre sul telefono c'è la build 12).
+- **Non pubblicato:** correzione del pulsante «Tieni premuto» dell'Emergency. Il 5 dicembre, fuori casa, la barra si riempiva ma lo spegnimento non partiva (nel log nessuna riga di Emergency). Ora lo spegnimento parte dallo stesso conteggio della barra, come su Android, dove l'Emergency ha funzionato.
+- **Non pubblicato (Android):** la posizione di casa restava su «Cerco la posizione…». Ora la posizione si chiede ad alta precisione (prima il provider «fused» poteva non accendere il GPS) e, se la Posizione del telefono è spenta, l'app lo scrive.
 - **Testata sul telefono:** iPhone 14 Pro con iOS 26.6. I log delle build 10 e 11 dicono:
   - il guardiano resta vivo tutta la notte (segnale «vivo» ogni 10 minuti, nessun buco);
   - la sveglia suona puntuale;

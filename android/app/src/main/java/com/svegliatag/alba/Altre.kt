@@ -341,7 +341,7 @@ fun condividiLog(activity: MainActivity) {
 @Composable
 fun ImpostaCasaView() {
     val nav = LocalNav.current
-    val (posizione, negata) = rememberPosizione(true)
+    val (posizione, problema) = rememberPosizione(true)
     // con ± 100 m la casa sarebbe troppo incerta
     val precisa = posizione != null && posizione.incertezza in 0.0..100.0
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -353,7 +353,7 @@ fun ImpostaCasaView() {
                     Text("Precisione: ± ${posizione.incertezza.toInt()} m", style = inter(15))
                     if (!precisa) Text("Aspetta qualche secondo, meglio vicino a una finestra.", style = inter(13, colore = Tema.testo2))
                 }
-                negata -> Text("Permesso posizione negato: attivalo in Impostazioni › App › Alba › Autorizzazioni.", style = inter(14, colore = Tema.testo2))
+                problema != null -> Text(problema, style = inter(14, colore = Tema.testo2))
                 else -> Text("Cerco la posizione…", style = inter(14, colore = Tema.testo2))
             }
         }
