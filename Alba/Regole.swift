@@ -274,9 +274,10 @@ enum Regole {
 
     /// «Vado a letto» premuto in `letto` è finito: una sveglia successiva alla pressione è chiusa o la sua catena
     /// è passata (con l'app viva una mattina fallita si chiude solo al riallineamento successivo).
-    /// Le mattine vecchie chiuse dopo la pressione non contano.
+    /// Le mattine vecchie chiuse dopo la pressione non contano, e nemmeno quelle chiuse prima della pressione
+    /// (15/12: tag alle 8:31 sulla sveglia delle 8:33, poi «Vado a letto» per le 9:00 si chiudeva subito).
     static func vadoALettoFinito(_ letto: Date, mattine: [Mattina], ora: Date) -> Bool {
-        mattine.contains { $0.orario > letto && ($0.conclusa || $0.fine < ora) }
+        mattine.contains { $0.orario > letto && ($0.conclusa ? ($0.chiusa ?? ora) > letto : $0.fine < ora) }
     }
 
     // MARK: - Vado a dormire ora

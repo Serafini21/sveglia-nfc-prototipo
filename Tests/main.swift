@@ -83,6 +83,20 @@ do {
     verifica(Regole.vadoALettoFinito(letto, mattine: [conTag], ora: data(19, 7, 1)), "tag: finito")
     verifica(Regole.vadoALettoFinito(letto, mattine: [mattina()], ora: data(19, 7, 37)), "catena passata senza chiusura: finito")
     verifica(!Regole.vadoALettoFinito(letto, mattine: [mattina()], ora: data(19, 7, 20)), "sveglia in corso: ancora attivo")
+
+    // 15/12: tag in anticipo sulla sveglia delle 7:00 (alle 6:58), poi «Vado a letto» per una sveglia delle 7:30
+    var anticipata = mattina()
+    Regole.chiudi(&anticipata, esito: .tag, ora: data(19, 6, 58))
+    var dopo = mattina()
+    dopo.orario = data(19, 7, 30)
+    let premuto = data(19, 6, 59)
+    verifica(!Regole.vadoALettoFinito(premuto, mattine: [anticipata, dopo], ora: data(19, 6, 59, 1)),
+             "mattina chiusa prima della pressione: «Vado a letto» resta attivo")
+    verifica(!Regole.vadoALettoFinito(premuto, mattine: [anticipata, dopo], ora: data(19, 7, 40)),
+             "anche quando la catena della mattina chiusa è passata")
+    Regole.chiudi(&dopo, esito: .tag, ora: data(19, 7, 31))
+    verifica(Regole.vadoALettoFinito(premuto, mattine: [anticipata, dopo], ora: data(19, 7, 31, 1)),
+             "chiusa la sveglia successiva: finito")
 }
 
 // MARK: Dati delle build precedenti
