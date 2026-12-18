@@ -246,7 +246,12 @@ private fun AvvisiHome(dati: DatiAlba, ora: Long, activity: MainActivity) {
             AvvisoScheda("${c.titolo}: da attivare. ${c.spiegazione}", "Attiva") { Telefono.apri(activity, c.intent) }
         }
         dati.avviso?.let { AvvisoScheda(it, "OK") { StatoUI.esegui({ Motore.mostraAvviso(null); null }) } }
-        if (dati.tag.isEmpty()) AvvisoScheda("Nessun tag: aggiungine uno nella scheda Tag.", null) {}
+        // dopo la guida saltata o finita a metà: cosa manca ancora
+        val config = Regole.configurazione(dati, permessiObbligatori(controlli))
+        val imp = dati.impostazioni
+        val daFinire = if (imp.guidaFinita == true && !imp.schedaDaFinireChiusa) config.mancano else null
+        if (daFinire != null) ConfigurazioneDaFinire(config, daFinire)
+        else if (dati.tag.isEmpty()) AvvisoScheda("Nessun tag: aggiungine uno nella scheda Tag.", null) {}
     }
 }
 

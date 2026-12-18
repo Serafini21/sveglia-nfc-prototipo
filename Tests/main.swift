@@ -342,5 +342,34 @@ do {
              "scade prima delle 9: un'ora prima")
 }
 
+// MARK: Configurazione guidata
+do {
+    var d = DatiAlba()
+    verifica(Regole.mostraGuida(d), "nuova installazione: la guida parte")
+    d.tag = [TagNFC(nome: "Bagno")]
+    verifica(!Regole.mostraGuida(d), "file di prima della guida già usato: niente guida")
+    d.impostazioni.guidaFinita = false
+    verifica(Regole.mostraGuida(d), "guida iniziata e non finita: riparte")
+    d.impostazioni.guidaFinita = true
+    verifica(!Regole.mostraGuida(d), "guida finita o saltata: non riparte")
+
+    var c = Regole.configurazione(d, permessoSveglie: true)
+    verifica(!c.tag && !c.casa && !c.prova, "tag mai provato, niente casa, niente prova")
+    verifica(c.mancano == "Mancano il tag, la posizione di casa e la prova generale", "elenco di quello che manca")
+    d.impostazioni.casa = Casa(latitudine: 45, longitudine: 9, dal: T)
+    verifica(Regole.configurazione(d, permessoSveglie: true).mancano == "Mancano il tag e la prova generale", "due voci: «e»")
+    d.tag[0].ultimaScansione = T
+    verifica(Regole.configurazione(d, permessoSveglie: true).mancano == "Manca la prova generale", "manca solo la prova")
+    var m = mattina()
+    m.test = true
+    m.esito = .emergenza
+    d.mattine = [m]
+    verifica(!Regole.configurazione(d, permessoSveglie: true).prova, "prova fermata con Emergency: non conta")
+    m.esito = .tag
+    d.mattine = [m]
+    c = Regole.configurazione(d, permessoSveglie: false)
+    verifica(c.prova && c.mancano == nil && !c.permessi, "prova spenta col tag: pronto tutto tranne il permesso")
+}
+
 print("Test delle regole: \(totali - falliti)/\(totali) superati")
 exit(falliti == 0 ? 0 : 1)

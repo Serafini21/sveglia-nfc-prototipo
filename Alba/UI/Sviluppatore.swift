@@ -83,17 +83,8 @@ struct SviluppatoreView: View {
         }
     }
 
-    private func parametri(progressiva: Bool) -> ParametriMattina {
-        ParametriMattina(progressiva: progressiva, passoProgressivaSec: p.passoProgressivaSec,
-                         intervalloCatenaSec: p.intervalloCatenaSec, durataCatenaMin: p.durataCatenaMin,
-                         ritardoCatenaSec: Costanti.ritardoCatenaTest)
-    }
-
     private func crea(_ nome: String, tra secondi: Double, progressiva: Bool, vadoALetto: Bool = false) {
-        let t = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + secondi).rounded())
-        let c = Calendar.current.dateComponents([.hour, .minute], from: t)
-        let s = Sveglia(nome: nome, ora: c.hour ?? 0, minuti: c.minute ?? 0, giorni: [], attiva: true,
-                        dataUnaTantum: t, suoneria: Suoneria.normale.rawValue, test: parametri(progressiva: progressiva))
+        let s = Regole.svegliaTest(nome, tra: secondi, parametri: p, progressiva: progressiva)
         Task {
             let r = await AlarmEngine.shared.salva(s)
             stato.avvisa(r.messaggio)

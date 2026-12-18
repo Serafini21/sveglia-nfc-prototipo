@@ -61,6 +61,15 @@ struct ImpostazioniView: View {
                 }
                 .listRowBackground(Tema.superficie)
 
+                Section {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { stato.guida = .benvenuto }
+                    } label: {
+                        Label("Rivedi la configurazione guidata", systemImage: "list.bullet.clipboard")
+                    }
+                }
+                .listRowBackground(Tema.superficie)
+
                 Section("Sveglie") {
                     LabeledContent("Permesso Sveglie", value: testoSveglie)
                     if stato.autorizzazione != .authorized {

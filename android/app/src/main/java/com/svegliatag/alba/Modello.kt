@@ -37,6 +37,10 @@ data class Impostazioni(
     /** Posizione di casa: la prima vale subito, ogni modifica dopo 12 ore; fino ad allora vale la precedente. */
     val casa: Casa? = null,
     val casaPrecedente: Casa? = null,
+    /** Configurazione guidata: false = da mostrare, true = finita o saltata, null = file di prima della guida. */
+    val guidaFinita: Boolean? = null,
+    /** Scheda «Configurazione da finire» chiusa con la X: non torna più. */
+    val schedaDaFinireChiusa: Boolean = false,
 ) {
     val suoneriaProgressiva: Suoneria get() = Suoneria.da(suonoProgressiva) ?: Suoneria.dolce
 }

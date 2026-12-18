@@ -399,8 +399,8 @@ e così risparmi uno dei 3 posti dell'account gratuito.</div>
                  "Nuova automazione", "Automazione", short=True, caption="② Automazione: ogni giorno, Esegui immediatamente")
     P.append(page(6, step(5, "Rinnovo automatico ogni giorno",
                           "Con l'account gratuito Alba scade dopo 7 giorni. Questa automazione la rinnova ogni giorno, da sola.") + f"""
-<div class="box tip"><b>Prima: configura Alba</b>Apri Alba e configurala seguendo le sue istruzioni: permessi, scheda <b>Tag</b>
-(tag e automazione NFC), posizione di casa. Poi prova una sveglia tra 5 minuti. Avevi già Alba installata in un altro modo?
+<div class="box tip"><b>Prima: configura Alba</b>Apri Alba e segui la configurazione guidata: permessi, tag e automazione NFC,
+posizione di casa e una prova di 2 minuti. Avevi già Alba installata in un altro modo?
 Nella vecchia spegni le sveglie ed eliminala, altrimenti suonano tutte e due.</div>
 <h3>1 · Crea il comando «Rinnova Alba»</h3>
 <ol class="s">
@@ -484,9 +484,9 @@ def android():
 </ol></div><div class="shots piccoli2" style="flex:none;margin:0">{p_blocco}{p_fonte}</div></div>
 """ + step(2, "Configura Alba", "Alba ti dice cosa manca: quando tutto è a posto, sei pronto.") + """
 <ol class="s">
- <li>Apri Alba e consenti le <b>notifiche</b>.</li>
- <li>In <b class="k">Impostazioni</b> › <b class="k">Telefono</b> di Alba tutte le righe devono dire «✓ a posto»: tocca quelle rosse.</li>
- <li>Scheda <b class="k">Tag</b> › <b class="k">Aggiungi</b>: dai un nome e appoggia il tag al centro del retro del telefono. Poi tocca <b class="k">Prova</b>.</li>
+ <li>Apri Alba e segui la <b>configurazione guidata</b>: permessi, tag, posizione di casa e una prova di 2 minuti.</li>
+ <li>Il tag si registra appoggiandolo al centro del retro del telefono, con Alba aperta.</li>
+ <li>Se la salti, la Home ti mostra cosa manca. Puoi rifarla da <b class="k">Impostazioni</b> › <b class="k">Rivedi la configurazione guidata</b>.</li>
 </ol>
 <div class="box warn"><b>Non usare mai «Arresto forzato» su Alba</b>Cancella le sveglie programmate. Chiuderla dal multitasking invece va bene.</div>
 """, piede=piede)]

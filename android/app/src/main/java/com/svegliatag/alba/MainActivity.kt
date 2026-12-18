@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -77,6 +78,8 @@ object StatoUI {
     val schermata = MutableStateFlow<Schermata?>(null)
     /** Nome del tag in attesa di essere avvicinato per la registrazione. */
     val registrazione = MutableStateFlow<String?>(null)
+    /** Passo della configurazione guidata mostrato sopra le schede; null = chiusa. */
+    val guida = MutableStateFlow<PassoGuida?>(null)
     private val coda = Executors.newSingleThreadExecutor()
 
     fun avvisa(testo: String) { messaggio.value = Messaggio(testo) }
@@ -198,8 +201,10 @@ fun Radice(activity: MainActivity) {
     val dati by Store.dati.collectAsState()
     val schermata by StatoUI.schermata.collectAsState()
     val messaggio by StatoUI.messaggio.collectAsState()
+    val guida by StatoUI.guida.collectAsState()
     var ora by remember { mutableLongStateOf(adesso()) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var guidaAperta by remember { mutableStateOf(false) }
     val nav = remember { Navigazione() }
 
     // al primo avvio: senza il permesso notifiche la sveglia a tutto schermo non compare
@@ -207,9 +212,23 @@ fun Radice(activity: MainActivity) {
         EventLog.scrivi("Permesso notifiche: ${if (concesso) "concesso" else "negato"}")
     }
     LaunchedEffect(Unit) {
-        if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+        val d = Store.leggi()
+        if (Regole.mostraGuida(d)) {
+            // i permessi li chiede la guida, uno alla volta e spiegati
+            if (StatoUI.guida.value == null) StatoUI.guida.value = PassoGuida.benvenuto
+            if (d.impostazioni.guidaFinita == null) StatoUI.esegui({
+                Store.modifica { it.copy(impostazioni = it.impostazioni.copy(guidaFinita = false)) }
+                EventLog.scrivi("Configurazione guidata aperta")
+                null
+            })
+        } else if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             chiediNotifiche.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+    // «Vai alle sveglie»: chiusa la guida si torna alla prima scheda
+    LaunchedEffect(guida) {
+        if (guida == null && guidaAperta) tab = 0
+        guidaAperta = guida != null
     }
 
     // ogni secondo: una mattina può iniziare con l'app aperta
@@ -241,6 +260,8 @@ fun Radice(activity: MainActivity) {
                 }
                 BarraSchede(tab) { tab = it }
             }
+            // sotto le pagine (tag, casa) che apre e sotto la sveglia di prova
+            guida?.let { g -> GuidaView(g, dati, ora, activity) }
             nav.pagine.lastOrNull()?.let { p ->
                 BackHandler { nav.chiudi() }
                 Box(Modifier.fillMaxSize().background(Tema.sfondo).statusBarsPadding()) { MostraPagina(p, dati, ora, activity) }

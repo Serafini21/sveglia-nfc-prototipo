@@ -317,4 +317,40 @@ object Regole {
 
     /** Identificativo del chip NFC in esadecimale (es. "04A1B2C3D4E5F6"). */
     fun uid(byte: ByteArray): String = byte.joinToString("") { "%02X".format(it) }
+
+    // Sveglia di test (modalità sviluppatore e prova generale)
+
+    /** Una tantum tra `tra` ms, sirena breve: non conta nelle statistiche. */
+    fun svegliaTest(nome: String, tra: Long, p: ParametriTest, progressiva: Boolean): Sveglia {
+        val t = (adesso() + tra) / SECONDO * SECONDO
+        val z = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault())
+        return Sveglia(nome = nome, ora = z.hour, minuti = z.minute, dataUnaTantum = t,
+                       test = ParametriMattina(progressiva = progressiva, passoProgressivaSec = p.passoProgressivaSec,
+                                               durataCatenaMin = p.durataCatenaMin, ritardoCatenaSec = Costanti.RITARDO_CATENA_TEST_SEC))
+    }
+
+    // Configurazione guidata
+
+    /** Cosa è pronto. Su Android il tag è pronto appena registrato; la prova generale è una mattina spenta con il tag. */
+    data class Configurazione(val permessi: Boolean, val tag: Boolean, val casa: Boolean, val prova: Boolean) {
+        /** Testo della scheda in Home: «Mancano il tag e la prova generale». null se tag, casa e prova sono a posto. */
+        val mancano: String?
+            get() {
+                val voci = listOfNotNull(if (tag) null else "il tag", if (casa) null else "la posizione di casa",
+                                         if (prova) null else "la prova generale")
+                if (voci.isEmpty()) return null
+                return if (voci.size == 1) "Manca ${voci[0]}" else "Mancano ${voci.dropLast(1).joinToString(", ")} e ${voci.last()}"
+            }
+    }
+
+    fun configurazione(d: DatiAlba, permessi: Boolean) = Configurazione(
+        permessi = permessi,
+        tag = d.tag.any { it.ultimaScansione != null },
+        casa = d.impostazioni.casa != null,
+        prova = d.mattine.any { it.esito == Esito.tag },
+    )
+
+    /** La guida parte da sola a ogni nuova installazione; un file di prima della guida solo se è ancora vuoto. */
+    fun mostraGuida(d: DatiAlba): Boolean =
+        d.impostazioni.guidaFinita?.let { !it } ?: (d.tag.isEmpty() && d.sveglie.isEmpty() && d.mattine.isEmpty())
 }

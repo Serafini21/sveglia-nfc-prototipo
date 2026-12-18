@@ -57,6 +57,8 @@ final class StatoApp: ObservableObject {
     @Published var schermata: Schermata?
     @Published var scadenza: Date?
     @Published var messaggio: String?
+    /// Passo della configurazione guidata mostrato sopra le schede; nil = chiusa.
+    @Published var guida: PassoGuida?
     private var avviato = false
 
     var mattinaInCorso: Mattina? { dati.mattine.first { $0.inCorso(Date()) } }
@@ -78,13 +80,24 @@ final class StatoApp: ObservableObject {
         }
         EventLog.scrivi("Font: " + font.joined(separator: "; "))
         Guardiano.shared.aggiorna(dati)
+        if Regole.mostraGuida(dati) {
+            // i permessi li chiede la guida, uno alla volta e spiegati
+            guida = .benvenuto
+            EventLog.scrivi("Configurazione guidata aperta")
+            await Store.shared.modifica { $0.impostazioni.guidaFinita = false }
+        } else {
+            await chiediPermessi()
+        }
+        await attiva()
+    }
+
+    func chiediPermessi() async {
         if autorizzazione == .notDetermined {
             autorizzazione = await AlarmEngine.shared.chiediAutorizzazione()
         }
         await Guardiano.chiediPermessoMusica()
         // notifiche: promemoria «Vado a letto», Alba chiusa, scadenza
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
-        await attiva()
     }
 
     func attiva() async {
@@ -141,11 +154,20 @@ struct Radice: View {
     @State private var tab = 0
 
     var body: some View {
-        TabView(selection: $tab) {
-            Tab("Sveglie", systemImage: "alarm", value: 0) { HomeView() }
-            Tab("Statistiche", systemImage: "chart.bar", value: 1) { StatisticheView() }
-            Tab("Tag", systemImage: "wave.3.right", value: 2) { TagView() }
-            Tab("Impostazioni", systemImage: "gearshape", value: 3) { ImpostazioniView() }
+        ZStack {
+            TabView(selection: $tab) {
+                Tab("Sveglie", systemImage: "alarm", value: 0) { HomeView() }
+                Tab("Statistiche", systemImage: "chart.bar", value: 1) { StatisticheView() }
+                Tab("Tag", systemImage: "wave.3.right", value: 2) { TagView() }
+                Tab("Impostazioni", systemImage: "gearshape", value: 3) { ImpostazioniView() }
+            }
+            // sopra le schede ma non come foglio: la sveglia di prova deve poter coprire la guida
+            if let p = stato.guida {
+                GuidaView(passo: p).transition(.opacity)
+            }
+        }
+        .onChange(of: stato.guida) { _, nuova in
+            if nuova == nil { tab = 0 } // «Vai alle sveglie»
         }
         .overlay(alignment: .top) { Avviso(testo: stato.messaggio) }
         .background(CursoreVolume().frame(width: 1, height: 1))

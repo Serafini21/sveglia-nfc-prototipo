@@ -297,6 +297,10 @@ fun ImpostazioniView(dati: DatiAlba, ora: Long, activity: MainActivity) {
             }
         }
 
+        Sezione {
+            RigaValore("Rivedi la configurazione guidata", "") { StatoUI.guida.value = PassoGuida.benvenuto }
+        }
+
         Sezione("Emergency Stop", "Uno alla volta: si ricarica 7 giorni dopo averlo usato.") {
             RigaValore("Crediti", "${imp.creditiEmergenza}/${Costanti.CREDITI_MAX}")
             Regole.prossimaRicarica(imp)?.let { RigaValore("Prossima ricarica", Formati.quando(it)) }
@@ -439,11 +443,7 @@ fun SviluppatoreView(dati: DatiAlba, ora: Long) {
                   { cambia(p.copy(minutiAllaMattina = maxOf(1, p.minutiAllaMattina - 1))) },
                   { cambia(p.copy(minutiAllaMattina = minOf(120, p.minutiAllaMattina + 1))) })
             RigaValore("Programma la mattina di test", "") {
-                val t = (adesso() + p.minutiAllaMattina * MINUTO) / SECONDO * SECONDO
-                val z = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault())
-                val s = Sveglia(nome = "Test", ora = z.hour, minuti = z.minute, dataUnaTantum = t,
-                                test = ParametriMattina(progressiva = dati.impostazioni.progressiva, passoProgressivaSec = p.passoProgressivaSec,
-                                                        durataCatenaMin = p.durataCatenaMin, ritardoCatenaSec = Costanti.RITARDO_CATENA_TEST_SEC))
+                val s = Regole.svegliaTest("Test", p.minutiAllaMattina * MINUTO, p, dati.impostazioni.progressiva)
                 StatoUI.esegui({ Motore.salva(ctx, s) })
             }
         }

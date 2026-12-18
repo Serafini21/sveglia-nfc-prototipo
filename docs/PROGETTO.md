@@ -154,7 +154,13 @@ Ogni occorrenza di una sveglia è una **mattina** (schema deciso col Laboratorio
 ### 6.13 Backup
 - **Esporta e importa** il JSON dello Store con `fileExporter`/`ShareLink` e `fileImporter`. Niente iCloud.
 
-### 6.14 Futuro (non ora)
+### 6.14 Configurazione guidata
+- Parte da sola a ogni **nuova installazione** (`guidaFinita`; un file di prima della guida la mostra solo se è vuoto). Passi: Benvenuto, Permessi, Il tag, Posizione di casa, Come funziona la mattina, Prova generale, Scadenza e rinnovo (solo iPhone, solo se il profilo ha una scadenza), Tutto pronto.
+- Si può **saltare**, tranne i permessi obbligatori: Sveglie su iPhone, Notifiche e Sveglie e promemoria su Android. Saltata o finita a metà, la Home mostra la scheda «Configurazione da finire» con cosa manca (tag provato, casa, prova generale) finché non è tutto a posto o finché non la si chiude con la X (poi non torna più). Rivedendo la guida da Impostazioni si può saltare anche la pagina Permessi.
+- **Prova generale** consigliata: una mattina di test tra 2 minuti (catena breve della modalità sviluppatore), non conta nelle statistiche. Conta come fatta una qualsiasi mattina spenta con il tag.
+- Si riapre da Impostazioni › **Rivedi la configurazione guidata**. Le schermate sono quelle della canvas, righe «Primo avvio».
+
+### 6.15 Futuro (non ora)
 - Sveglia intelligente tipo Sleep Cycle, con rilevamento del sonno leggero dal microfono.
 
 ## 7. Grafica (stile "Alba", approvato)

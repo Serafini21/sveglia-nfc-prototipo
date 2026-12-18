@@ -159,6 +159,29 @@ class RegoleTest {
         assertFalse("casa non impostata", Regole.fuoriCasa(46.0, 9.0, 10.0, null))
     }
 
+    @Test fun configurazioneGuidata() {
+        var d = DatiAlba()
+        assertTrue("nuova installazione: la guida parte", Regole.mostraGuida(d))
+        d = d.copy(tag = listOf(TagNFC(nome = "Bagno", uid = "04A1")))
+        assertFalse("file di prima della guida già usato: niente guida", Regole.mostraGuida(d))
+        d = d.copy(impostazioni = d.impostazioni.copy(guidaFinita = false))
+        assertTrue("guida iniziata e non finita: riparte", Regole.mostraGuida(d))
+        d = d.copy(impostazioni = d.impostazioni.copy(guidaFinita = true))
+        assertFalse("guida finita o saltata: non riparte", Regole.mostraGuida(d))
+
+        assertEquals("elenco di quello che manca", "Mancano il tag, la posizione di casa e la prova generale",
+                     Regole.configurazione(d, permessi = true).mancano)
+        d = d.copy(impostazioni = d.impostazioni.copy(casa = Casa(45.0, 9.0, t)))
+        assertEquals("due voci: «e»", "Mancano il tag e la prova generale", Regole.configurazione(d, permessi = true).mancano)
+        d = d.copy(tag = listOf(TagNFC(nome = "Bagno", uid = "04A1", ultimaScansione = t)))
+        assertEquals("manca solo la prova", "Manca la prova generale", Regole.configurazione(d, permessi = true).mancano)
+        d = d.copy(mattine = listOf(chiusa(Esito.emergenza, 19, test = true)))
+        assertFalse("prova fermata con Emergency: non conta", Regole.configurazione(d, permessi = true).prova)
+        d = d.copy(mattine = listOf(chiusa(Esito.tag, 19, test = true)))
+        val c = Regole.configurazione(d, permessi = false)
+        assertTrue("prova spenta col tag: pronto tutto tranne i permessi", c.prova && c.mancano == null && !c.permessi)
+    }
+
     @Test fun nomiFraseUid() {
         assertTrue("nomi tag", Regole.stessoNome("Bagno", " bagno ") && !Regole.stessoNome("Bagno", "Cucina"))
         assertTrue("frase con maiuscole e punteggiatura", Regole.fraseValida("sono sveglio e mi alzo.") && Regole.fraseValida("Sono  sveglio e mi alzo!"))

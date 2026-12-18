@@ -33,6 +33,8 @@ Il Bundle ID è `com.svegliatag.alba` e **non va mai cambiato**: cambiarlo cance
 
 ## Configurazione al primo avvio
 
+Al primo avvio Alba apre una **configurazione guidata**: permessi, tag, posizione di casa (la prima vale subito) e una prova generale di 2 minuti, consigliata. Si può saltare: la Home mostra cosa manca e la guida si riapre da *Impostazioni* › **Rivedi la configurazione guidata**. Questi sono i passi che la guida accompagna:
+
 1. Concedi il permesso **Sveglie** (obbligatorio) e le **notifiche** (servono per i promemoria di scadenza).
 2. Scheda **Tag** › **Aggiungi tag**. La guida mostra il **codice segreto**, uguale per tutti i tag, con i pulsanti per copiarlo.
 3. Crea l'automazione in **Comandi Rapidi**:

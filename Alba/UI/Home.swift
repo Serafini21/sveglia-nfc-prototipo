@@ -405,9 +405,21 @@ struct AvvisiHome: View {
         if let s = stato.scadenza, s.timeIntervalSinceNow < 2 * 86400 {
             avviso(s < Date() ? "Alba è scaduta: rinnovala." : "Alba scade \(Formati.quando(s)): rinnovala.", pulsante: nil) {}
         }
-        if stato.caricato && stato.dati.tag.isEmpty {
+        if let mancano = daFinire {
+            ConfigurazioneDaFinire(config: config, mancano: mancano)
+        } else if stato.caricato && stato.dati.tag.isEmpty {
             avviso("Nessun tag: aggiungine uno nella scheda Tag.", pulsante: nil) {}
         }
+    }
+
+    private var config: Regole.Configurazione {
+        Regole.configurazione(stato.dati, permessoSveglie: stato.autorizzazione == .authorized)
+    }
+
+    /// Dopo la guida saltata o finita a metà: cosa manca ancora.
+    private var daFinire: String? {
+        let imp = stato.dati.impostazioni
+        return stato.caricato && imp.guidaFinita == true && imp.schedaDaFinireChiusa != true ? config.mancano : nil
     }
 
     private func avviso(_ testo: String, pulsante: String?, azione: @escaping () -> Void) -> some View {

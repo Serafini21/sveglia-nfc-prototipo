@@ -413,4 +413,49 @@ enum Regole {
         if nove <= ora { nove = cal.date(byAdding: .day, value: 1, to: nove) ?? ora }
         return min(nove, max(ora, scadenza.addingTimeInterval(-3600)))
     }
+
+    // MARK: - Sveglia di test (modalità sviluppatore e prova generale)
+
+    /// Una tantum tra `secondi`, catena breve: non conta nelle statistiche.
+    static func svegliaTest(_ nome: String, tra secondi: Double, parametri p: ParametriTest, progressiva: Bool) -> Sveglia {
+        let t = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + secondi).rounded())
+        let c = Calendar.current.dateComponents([.hour, .minute], from: t)
+        return Sveglia(nome: nome, ora: c.hour ?? 0, minuti: c.minute ?? 0, giorni: [], attiva: true, dataUnaTantum: t,
+                       suoneria: Suoneria.normale.rawValue,
+                       test: ParametriMattina(progressiva: progressiva, passoProgressivaSec: p.passoProgressivaSec,
+                                              intervalloCatenaSec: p.intervalloCatenaSec, durataCatenaMin: p.durataCatenaMin,
+                                              ritardoCatenaSec: Costanti.ritardoCatenaTest))
+    }
+
+    // MARK: - Configurazione guidata
+
+    /// Cosa è pronto. Il tag conta solo dopo una prova riuscita; la prova generale è una mattina spenta con il tag.
+    struct Configurazione: Equatable {
+        var permessi: Bool
+        var tag: Bool
+        var casa: Bool
+        var prova: Bool
+
+        /// Testo della scheda in Home: «Mancano il tag e la prova generale». nil se tag, casa e prova sono a posto
+        /// (i permessi hanno già i loro avvisi).
+        var mancano: String? {
+            let voci = [tag ? nil : "il tag", casa ? nil : "la posizione di casa", prova ? nil : "la prova generale"].compactMap { $0 }
+            guard let ultima = voci.last else { return nil }
+            return voci.count == 1 ? "Manca \(ultima)" : "Mancano \(voci.dropLast().joined(separator: ", ")) e \(ultima)"
+        }
+    }
+
+    static func configurazione(_ d: DatiAlba, permessoSveglie: Bool) -> Configurazione {
+        Configurazione(permessi: permessoSveglie,
+                       tag: d.tag.contains { $0.ultimaScansione != nil },
+                       casa: d.impostazioni.casa != nil,
+                       prova: d.mattine.contains { $0.esito == .tag })
+    }
+
+    /// La guida parte da sola a ogni nuova installazione. Un file di prima della guida (guidaFinita nil)
+    /// la mostra solo se è ancora vuoto: chi usa già Alba non la vede.
+    static func mostraGuida(_ d: DatiAlba) -> Bool {
+        if let finita = d.impostazioni.guidaFinita { return !finita }
+        return d.tag.isEmpty && d.sveglie.isEmpty && d.mattine.isEmpty
+    }
 }

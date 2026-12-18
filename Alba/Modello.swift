@@ -37,6 +37,10 @@ struct Impostazioni: Codable, Equatable {
     var suonoDormire: String?
     /// Volume di tutte le sveglie suonate dall'app: posizione del cursore da 0,1 a 1. nil = al massimo.
     var volumeSveglia: Double?
+    /// Configurazione guidata: false = da mostrare, true = finita o saltata, nil = file di prima della guida.
+    var guidaFinita: Bool?
+    /// Scheda «Configurazione da finire» chiusa con la X: non torna più.
+    var schedaDaFinireChiusa: Bool?
 
     var suoneriaProgressiva: Suoneria { suonoProgressiva.flatMap(Suoneria.init(rawValue:)) ?? .dolce }
     var suoneriaDormire: Suoneria { suonoDormire.flatMap(Suoneria.init(rawValue:)) ?? .normale }
