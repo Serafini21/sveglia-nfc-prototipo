@@ -15,6 +15,13 @@ A ogni push su `main` il workflow **Build IPA**:
 
 Le modifiche ai soli file `.md` non avviano la build. Si può avviare anche a mano: *Actions › Build IPA › Run workflow*. Il numero della build compare in *Impostazioni › Versione*.
 
+## Scaricare l'ultima versione
+
+Link fissi, aggiornati da soli a ogni build (release **ultima**):
+[Alba.ipa](https://github.com/Serafini21/sveglia-nfc-prototipo/releases/download/ultima/Alba.ipa) (iPhone) ·
+[Alba.apk](https://github.com/Serafini21/sveglia-nfc-prototipo/releases/download/ultima/Alba.apk) (Android).
+Installare su iPhone **senza computer** (iOS 27+): [guida/](guida/) e [PDF con QR](guida/Guida-installazione-Alba.pdf).
+
 ## Installazione e aggiornamento (Windows)
 
 1. Apri la build più recente con il pallino verde, scarica l'artifact **Alba-ipa** ed estrai `Alba.ipa`.
