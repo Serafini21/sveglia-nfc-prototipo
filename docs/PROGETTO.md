@@ -149,7 +149,7 @@ Ogni occorrenza di una sveglia è una **mattina** (schema deciso col Laboratorio
 
 ### 6.12 Scadenza dell'app (Personal Team)
 - Nelle Impostazioni compare "L'app scade tra X giorni". Negli ultimi 2 giorni c'è un avviso anche nella Home.
-- **Notifiche locali di promemoria** 2 giorni prima e il giorno prima della scadenza. Le notifiche locali non richiedono capability.
+- **Avviso di scadenza** con notifica locale quando mancano 2 giorni e poi 1 giorno. Non si programma in anticipo: parte solo dopo aver riletto il profilo (a ogni apertura e con un controllo in background, `BGAppRefreshTask`), così un rinnovo fatto nel frattempo non fa arrivare avvisi sbagliati. Notifiche locali e background fetch non richiedono capability.
 
 ### 6.13 Backup
 - **Esporta e importa** il JSON dello Store con `fileExporter`/`ShareLink` e `fileImporter`. Niente iCloud.

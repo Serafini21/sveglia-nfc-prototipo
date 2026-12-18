@@ -1,7 +1,7 @@
-"""Genera la guida «Installare Alba senza computer» in PDF, con QR e illustrazioni.
+"""Genera le guide di installazione di Alba in PDF (iPhone senza computer e Android), con QR e illustrazioni.
 
 Uso (Windows, con Microsoft Edge installato):  python scripts/genera_guida.py
-Scrive guida/Guida-installazione-Alba.pdf e guida/qr/*.svg. Serve `pip install segno`.
+Scrive guida/Guida-installazione-Alba.pdf, guida/Guida-installazione-Alba-Android.pdf e guida/qr/*.svg. Serve `pip install segno`.
 """
 import html
 import pathlib
@@ -15,6 +15,7 @@ import segno
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "guida"
 PDF = OUT / "Guida-installazione-Alba.pdf"
+PDF_ANDROID = OUT / "Guida-installazione-Alba-Android.pdf"
 EDGE = pathlib.Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
 REPO = "https://github.com/Serafini21/sveglia-nfc-prototipo"
@@ -23,8 +24,6 @@ APK = f"{REPO}/releases/download/ultima/Alba.apk"
 SIBOOT = "curl -fsSL https://raw.githubusercontent.com/FrizzleM/siboot/main/ashell/install.sh | sh"
 
 LINK = {
-    "guida": (f"{REPO}/tree/main/guida", "Questa guida online"),
-    "account": ("https://account.apple.com/account", "Crea un Apple Account"),
     "wireguard": ("https://apps.apple.com/app/id1441195209", "WireGuard"),
     "ashell": ("https://apps.apple.com/app/id1543537943", "a-Shell mini"),
     "loopback": ("https://sideinstaller.net/assets/Loopback.conf", "Loopback.conf"),
@@ -51,13 +50,13 @@ def qr(key, note="", small=False):
 
 # ---------- illustrazioni (schermate semplificate) ----------
 
-def phone(body, title="", back="", dark=False, vpn=False, caption="", overlay="", short=False, plus=False):
+def phone(body, title="", back="", dark=False, vpn=False, caption="", overlay="", short=False, plus=False, android=False):
     sb = '<span class="vpn">VPN</span>' if vpn else ""
     piu = '<b class="plus hl">+</b>' if plus else ""
     nav = f'<div class="nav">{"‹ " + back if back else ""}{piu}</div>' if back or title else ""
     h = f"<h5>{title}</h5>" if title else ""
     cap = f"<figcaption>{caption}</figcaption>" if caption else ""
-    return (f'<figure><div class="phone{" dark" if dark else ""}{" short" if short else ""}"><div class="island"></div>'
+    return (f'<figure><div class="phone{" dark" if dark else ""}{" short" if short else ""}{" android" if android else ""}"><div class="island"></div>'
             f'<div class="sb"><span>9:41</span><span>{sb}▮▮▮</span></div>{nav}{h}{body}{overlay}</div>{cap}</figure>')
 
 
@@ -81,19 +80,28 @@ def alert(title, msg, buttons, hl_last=True):
     return f'<div class="dim"><div class="alert"><b>{title}</b><p>{msg}</p><div class="btns">{b}</div></div></div>'
 
 
-def page(n, body, cls=""):
+def page(n, body, cls="", piede="Alba · Installare senza computer"):
     return (f'<section class="page {cls}">{body}'
-            f'<footer><span>Alba · Installare senza computer</span><span>{n}</span></footer></section>')
+            f'<footer><span>{piede}</span><span>{n}</span></footer></section>')
 
 
 def step(num, title, lead):
     return f'<div class="step"><span class="badge">{num}</span><div><h2>{title}</h2><p class="lead">{lead}</p></div></div>'
 
 
-LOGO = ('<svg viewBox="0 0 64 64" class="logo"><circle cx="32" cy="32" r="32" fill="#0B1020"/>'
-        '<path d="M14 40a18 18 0 0 1 36 0z" fill="#FFB547"/><rect x="10" y="42" width="44" height="3" rx="1.5" fill="#FFB547"/>'
-        '<g stroke="#FFB547" stroke-width="3" stroke-linecap="round"><line x1="32" y1="10" x2="32" y2="16"/>'
-        '<line x1="16" y1="17" x2="20" y2="21"/><line x1="48" y1="17" x2="44" y2="21"/></g></svg>')
+def logo_app():
+    """L'icona vera dell'app (Assets.xcassets), ridotta a 512 px e con gli angoli arrotondati come su iPhone."""
+    import base64, io
+    from PIL import Image
+    im = Image.open(ROOT / "Alba/Assets.xcassets/AppIcon.appiconset/icona.png").convert("RGB").resize((512, 512), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "PNG", optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    return ('<svg viewBox="0 0 64 64" class="logo"><clipPath id="angoli"><rect width="64" height="64" rx="14.3"/></clipPath>'
+            f'<image href="data:image/png;base64,{b64}" width="64" height="64" clip-path="url(#angoli)"/></svg>')
+
+
+LOGO = logo_app()
 
 CSS = """
 @page { size: A4; margin: 0 }
@@ -116,7 +124,7 @@ ol.s { margin: 0 0 3mm; padding-left: 6mm } ol.s li { margin-bottom: 1.6mm; padd
 ul { margin: 0 0 2mm; padding-left: 5mm } ul li { margin-bottom: 1mm }
 b.k { background: #F1F3F8; border: 1px solid #DDE1EA; border-radius: 4px; padding: 0 4px; font-weight: 600; white-space: nowrap }
 .box { border-radius: 8px; padding: 3mm 4mm; margin: 3mm 0; font-size: 9.8pt }
-.box b:first-child { display: block; margin-bottom: 1mm }
+.box > b:first-child { display: block; margin-bottom: 1mm }
 .warn { background: #FFF4E0; border-left: 4px solid #FFB547 }
 .danger { background: #FFECEA; border-left: 4px solid #E5484D }
 .tip { background: #E9F7F0; border-left: 4px solid #2BA471 }
@@ -194,7 +202,19 @@ figcaption { font-size: 8.5pt; color: #4A5370; text-align: center; max-width: 52
 .flow { display: flex; flex-wrap: wrap; gap: 2.5mm; margin: 2mm 0 4mm }
 .flow div { flex: 1 1 38mm; background: #0B1020; color: #F2F4F8; border-radius: 9px; padding: 2.5mm 3mm; font-size: 9.5pt }
 .flow b { color: #FFB547; font-size: 13pt; margin-right: 2mm }
-.cover h1 { color: #0B1020 }
+.testata { display: flex; gap: 4mm; align-items: center } .testata .logo { width: 19mm; height: 19mm; flex: none }
+.testata .brandline { font-size: 8pt } .titolo { font-size: 21pt; margin: .5mm 0 1mm }
+.tre { gap: 4mm; margin: 4mm 0 5mm; align-items: stretch } .tre > .card { flex: 1 1 0; min-width: 0 } .tre .card { font-size: 9pt; padding: 3mm } .tre h3 { font-size: 10.5pt; margin-bottom: 1.5mm }
+.tre ul { padding-left: 4mm } .tre p { margin-bottom: 1.5mm }
+.passi { list-style: none; margin: 0; padding: 0 } .passi li { display: flex; align-items: center; gap: 2mm; padding: .15mm 0; border-bottom: 1px solid #EEF0F5 }
+.passi li:last-child { border-bottom: none }
+.passi i { flex: none; width: 5mm; height: 5mm; border-radius: 50%; background: #0B1020; color: #FFB547; font-style: normal; font-weight: 700;
+           font-size: 7.5pt; display: flex; align-items: center; justify-content: center }
+.passi span { flex: 1 } .passi em { font-style: normal; color: #8A93A8; font-size: 8pt }
+.passi em:before { content: "pag. " }
+.android .island { width: 10px; height: 10px; border-radius: 50%; top: 7px }
+.piccoli2 { zoom: .8; gap: 5mm }
+.piccoli { zoom: .62; gap: 5mm } .piccoli figcaption { font-size: 11.5pt; max-width: 64mm }
 .brandline { display: flex; align-items: center; gap: 3mm; font-weight: 700; letter-spacing: 3px; color: #4A5370 }
 .logo { width: 16mm; height: 16mm }
 .card { border: 1px solid #DDE1EA; border-radius: 10px; padding: 3mm 4mm }
@@ -208,40 +228,11 @@ th { background: #0B1020; color: #fff; font-weight: 600 }
 """
 
 
-def build():
+def pagine_iphone():
     (OUT / "qr").mkdir(parents=True, exist_ok=True)
     P = []
 
-    # 1 · Copertina
-    P.append(page(1, f"""
-<div class="brandline">{LOGO}<span>ALBA</span></div>
-<h1>Installare Alba su iPhone<br>senza computer</h1>
-<p class="lead" style="font-size:12.5pt">Guida passo passo con <b>SideInstaller</b>, per iPhone con <b>iOS 27 o successivo</b>.
-Aggiornata al 18 dicembre 2026.</p>
-<div class="cols" style="margin-top:6mm">
- <div class="card"><h3>Cosa ti serve</h3><ul>
-  <li>Un iPhone con <b>iOS 27</b> o successivo</li>
-  <li>Una rete <b>Wi-Fi</b></li>
-  <li>Un <b>Apple Account</b>, meglio uno secondario (passo 1)</li>
-  <li>Un <b>tag NFC</b> adesivo, uno qualsiasi</li>
-  <li>Mezz'ora di tempo, <b>di giorno</b></li></ul></div>
- <div class="card"><h3>Prima di iniziare</h3>
-  <p>Alba è una sveglia: falla funzionare bene prima di fidarti. La prima notte tieni anche una <b>sveglia di riserva</b>.</p>
-  <p>Con un Apple Account gratuito le app installate così <b>scadono dopo 7 giorni</b>. Il passo 7 le rinnova da sole: non saltarlo.</p></div>
-</div>
-<h3>Il percorso</h3>
-<div class="flow">
- <div><b>0</b>Modalità sviluppatore</div><div><b>1</b>Apple Account</div><div><b>2</b>Due app gratuite</div><div><b>3</b>Tunnel Loopback</div>
- <div><b>4</b>SideInstaller</div><div><b>5</b>Installa Alba</div><div><b>6</b>Configura Alba</div><div><b>7</b>Rinnovo automatico</div>
-</div>
-<div class="box tip"><b>Come usare i QR</b>Inquadra un QR con la Fotocamera dell'iPhone e tocca il link che compare.
-Se stai leggendo la guida sull'iPhone stesso, tocca direttamente il riquadro: ogni QR è anche un link, e sotto c'è l'indirizzo scritto.</div>
-<div class="qrs">{qr("guida", "Testo e PDF sempre aggiornati")}{qr("alba1tap", "Serve al passo 5, quando SideInstaller è già installato")}</div>
-<p class="ill">Le schermate in questa guida sono illustrazioni semplificate: sul tuo iPhone testi e aspetto possono essere un po' diversi.
-Hai un telefono Android? Vai a pagina 11: basta un file.</p>
-""", "cover"))
-
-    # 2 · Passo 0 · Modalità sviluppatore
+    # 1 · Copertina e passo 0 · Modalità sviluppatore
     p_priv = phone(grp(row("Servizi di localizzazione", "Attivi"), row("Tracciamento"), hd="")
                    + grp(row("Contatti"), row("Calendari"), row("Foto"))
                    + grp(row("Modalità sviluppatore", "chev", hl=True, n=2), row("Modalità di isolamento", "No"), hd="Sicurezza"),
@@ -254,45 +245,40 @@ Hai un telefono Android? Vai a pagina 11: basta un file.</p>
     p_on = phone('<div class="lock"></div>',
                  overlay=alert("Attivare la Modalità sviluppatore?", "Riduce la sicurezza dell'iPhone.", ["Annulla", "Attiva"]),
                  caption="④ Dopo il riavvio: Attiva, poi il codice dell'iPhone")
-    P.append(page(2, step(0, "Attiva la Modalità sviluppatore",
-                          "Senza questa opzione l'iPhone non apre le app installate fuori dall'App Store. Si attiva una volta sola.") + f"""
-<ol class="s">
- <li>Apri <b class="k">Impostazioni</b> › <b class="k">Privacy e sicurezza</b>.</li>
- <li>Scorri fino in fondo, nella sezione <i>Sicurezza</i>, e tocca <b class="k">Modalità sviluppatore</b>.</li>
+    P.append(page(1, f"""
+<div class="testata">{LOGO}<div><div class="brandline">ALBA</div><h1 class="titolo">Installare Alba su iPhone senza computer</h1>
+<p class="lead" style="margin:0">Guida passo passo con <b>SideInstaller</b>, per iPhone con <b>iOS 27 o successivo</b>. Aggiornata al 18 dicembre 2026.
+Per Android c'è una guida a parte.</p></div></div>
+<div class="cols tre">
+ <div class="card"><h3>Cosa ti serve</h3><ul>
+  <li>Un iPhone con <b>iOS 27</b> o successivo</li>
+  <li>Una rete <b>Wi-Fi</b></li>
+  <li>Un <b>Apple Account</b>: se lo usi già con Sideloadly o simili, creane uno nuovo</li>
+  <li>Un <b>tag NFC</b> adesivo qualsiasi</li>
+  <li>Mezz'ora, <b>di giorno</b></li></ul></div>
+ <div class="card"><h3>I passi della guida</h3><ol class="passi"><li><i>0</i><span>Modalità sviluppatore</span><em>1</em></li><li><i>1</i><span>Due app gratuite</span><em>2</em></li><li><i>2</i><span>Tunnel Loopback</span><em>2</em></li><li><i>3</i><span>SideInstaller</span><em>3</em></li><li><i>4</i><span>Installa Alba</span><em>5</em></li><li><i>5</i><span>Rinnovo automatico</span><em>6</em></li><li><i>↻</i><span>Aggiornare e problemi</span><em>7</em></li></ol></div>
+ <div class="card"><h3>Prima di iniziare</h3>
+  <p>Alba è una sveglia: falla funzionare bene prima di fidarti. La prima notte tieni anche una <b>sveglia di riserva</b>.</p>
+  <p>Con un Apple Account gratuito le app installate così <b>scadono dopo 7 giorni</b>. Il passo 5 le rinnova da sole: non saltarlo.</p></div>
+</div>
+""" + step(0, "Attiva la Modalità sviluppatore",
+           "Senza questa opzione l'iPhone non apre le app installate fuori dall'App Store.") + f"""
+<div class="box warn"><b>Non l'hai mai attivata? È il caso più comune</b>
+Su un iPhone che non ha mai avuto app di sviluppo la voce <b>Modalità sviluppatore</b> è nascosta: in Impostazioni non c'è ancora,
+quindi adesso non devi fare niente. Comparirà da sola al <b>passo 3</b>, quando siboot aspetta l'abbinamento (dopo <i>Start pairing</i>).
+In quel momento:
+<ol class="s" style="margin:2mm 0 0">
+ <li>Apri <b class="k">Impostazioni</b> › <b class="k">Privacy e sicurezza</b>, scorri fino in fondo (sezione <i>Sicurezza</i>) e tocca <b class="k">Modalità sviluppatore</b>.</li>
  <li>Accendi l'interruttore. L'iPhone chiede di riavviarsi: tocca <b class="k">Riavvia</b>.</li>
  <li>Dopo il riavvio sblocca l'iPhone: compare una richiesta. Tocca <b class="k">Attiva</b> e inserisci il codice dell'iPhone.</li>
-</ol>
-<div class="shots">{p_priv}{p_toggle}{p_on}</div>
-<div class="box warn"><b>Non trovi «Modalità sviluppatore»?</b>È normale se sull'iPhone non è mai stata installata un'app di sviluppo.
-La voce compare da sola al <b>passo 4</b>, quando siboot aspetta l'abbinamento: attivala in quel momento.
-L'iPhone si riavvia; dopo, apri di nuovo <b>a-Shell mini</b>, scrivi <code>siboot</code> e premi Invio per ripartire da dove eri.</div>
-"""))
-
-    # 3 · Passo 1 · Apple Account
-    P.append(page(3, step(1, "Scegli l'Apple Account da usare",
-                          "SideInstaller firma le app con un Apple Account gratuito. Ti consigliamo di crearne uno solo per questo.") + f"""
-<h3>Perché un account secondario</h3>
-<ul>
- <li>La password la scrivi in <b>siboot</b> e in <b>SideInstaller</b>, due progetti indipendenti, non di Apple.
-     I loro autori dichiarano che resta sull'iPhone, ma nessuno lo ha verificato per te.</li>
- <li>Se usi già quell'account con <b>Sideloadly, AltStore o SideStore</b>, il nuovo certificato può far smettere di aprirsi
-     le app installate in quel modo. Un account gratuito ha un solo certificato.</li>
- <li>Con un account gratuito valgono questi limiti: al massimo <b>3 app</b> installate così (SideInstaller + Alba ne usano 2),
-     al massimo <b>10 app nuove a settimana</b>, e ogni app <b>scade dopo 7 giorni</b> se non la rinnovi.</li>
-</ul>
-<h3>Come crearlo</h3>
-<ol class="s">
- <li>Apri il link qui sotto e tocca <b class="k">Crea il tuo Apple Account</b>.</li>
- <li>Inserisci nome, data di nascita, un indirizzo <b>email che non usi già</b> per un altro Apple Account e una password.</li>
- <li>Aggiungi un numero di telefono e conferma i codici che ricevi via email e SMS.</li>
-</ol>
-<div class="qrs">{qr("account", "Pagina ufficiale di Apple")}</div>
-<div class="box info"><b>Non serve entrare con questo account nelle Impostazioni dell'iPhone.</b>
-Il tuo account principale (iCloud, App Store, foto) resta com'è. Quello nuovo lo scriverai solo dentro siboot e SideInstaller.
-Tieni a portata di mano email, password e telefono: al passo 4 ti servirà il <b>codice di verifica</b>.</div>
-<div class="box danger"><b>Se SideInstaller dice «A certificate already exists»</b>
-quell'Apple Account è già usato da un altro strumento di installazione. Fermati e usa un altro account,
-altrimenti le app installate con l'altro strumento potrebbero smettere di aprirsi.</div>
+ <li>Riapri <b>a-Shell mini</b>, scrivi <code>siboot</code>, premi Invio e tocca di nuovo <b class="k">Start pairing</b>.</li>
+</ol></div>
+<div class="cols" style="align-items:center">
+ <div class="shots piccoli" style="flex:none;margin:0">{p_priv}{p_toggle}{p_on}</div>
+ <div class="box info" style="margin:0"><b>La voce c'è già?</b>Controlla adesso in <b class="k">Impostazioni</b> › <b class="k">Privacy e sicurezza</b>, in fondo.
+ Se vedi <b>Modalità sviluppatore</b> e non è attiva, attivala subito con i passi 1-3 qui sopra. Se è già attiva, passa al passo 1.
+ <p class="ill" style="text-align:left;margin-top:3mm">Le schermate di questa guida sono illustrazioni semplificate: sul tuo iPhone testi e aspetto possono essere un po' diversi.</p></div>
+</div>
 """))
 
     # 4 · Passi 2 e 3 · App Store e Loopback
@@ -303,10 +289,10 @@ altrimenti le app installate con l'altro strumento potrebbero smettere di aprirs
                  caption="② In WireGuard: + › Create from file or archive (o «Crea da file o archivio»)")
     p_wg2 = phone(grp(row("Loopback", "on", hl=True, n=4)), "WireGuard", vpn=True,
                   caption="④ Accendi Loopback: in alto compare «VPN»")
-    P.append(page(4, step(2, "Installa due app gratuite dall'App Store",
+    P.append(page(2, step(1, "Installa due app gratuite dall'App Store",
                           "Servono entrambe. Sono app normali dell'App Store, quindi non scadono mai.") + f"""
 <div class="qrs">{qr("wireguard", "Il tunnel che collega SideInstaller all'iPhone")}{qr("ashell", "Il terminale da cui parte siboot. Se dà problemi usa «a-Shell», la versione completa")}</div>
-""" + step(3, "Prepara il tunnel «Loopback»",
+""" + step(2, "Prepara il tunnel «Loopback»",
            "È una VPN che resta dentro l'iPhone: non manda i tuoi dati a nessun server. Serve a SideInstaller per parlare con l'iPhone.") + f"""
 <div class="cols"><div>
 <ol class="s">
@@ -316,9 +302,9 @@ altrimenti le app installate con l'altro strumento potrebbero smettere di aprirs
  <li>Accendi l'interruttore di <b>Loopback</b>.</li>
 </ol>
 {qr("loopback", "Il file del tunnel, dal sito ufficiale di SideInstaller", small=True)}
+</div><div class="shots" style="flex:none;margin:0">{p_wg}{p_wg2}</div></div>
 <div class="box warn"><b>Da ricordare</b>Loopback funziona solo con il <b>Wi-Fi</b> e solo mentre SideInstaller o siboot sono aperti.
 La <b>modalità aereo</b> lo spegne.</div>
-</div><div class="shots" style="flex:none;margin:0">{p_wg}{p_wg2}</div></div>
 """))
 
     # 5 · Passo 4 · siboot (parte 1)
@@ -329,7 +315,7 @@ La <b>modalità aereo</b> lo spegne.</div>
                      + grp(row("SideInstaller", '<span class="btn">Install</span>', hl=True, n=3), row("SideStore", '<span class="btn">Install</span>'),
                            row("LiveContainer + SideStore", '<span class="btn">Install</span>')),
                      "siboot", caption="③ Scheda Install › SideInstaller › Install")
-    P.append(page(5, step(4, "Installa SideInstaller con siboot",
+    P.append(page(3, step(3, "Installa SideInstaller con siboot",
                           "siboot è un piccolo programma che gira dentro a-Shell mini. Installa SideInstaller firmandolo con il tuo Apple Account, senza computer.") + f"""
 <ol class="s">
  <li>Controlla che il <b>Wi-Fi</b> e <b>Loopback</b> in WireGuard siano accesi.</li>
@@ -357,13 +343,13 @@ Incolla solo comandi che puntano a <code>github.com/FrizzleM</code>. Nella pagin
                     overlay=alert("Autorizzare «Apple Development: nuovo@…»?", "Le app di questo sviluppatore potranno essere usate.",
                                   ["Annulla", "Autorizza"]),
                     caption="⑦ Generali › VPN e gestione dispositivi › Autorizza")
-    P.append(page(6, step("4", "Abbina l'iPhone e accedi",
+    P.append(page(4, step("3", "Abbina l'iPhone e accedi",
                           "Solo la prima volta: l'iPhone si «abbina con se stesso». È la novità di iOS 27 che rende inutile il computer.") + f"""
 <ol class="s" start="4">
  <li>Tocca <b class="k">Start pairing</b>. Compare una finestrella (Picture in Picture) con un <b>codice di 6 cifre</b>. Lasciala aperta.</li>
  <li>Apri <b class="k">Impostazioni</b> › <b class="k">Privacy e sicurezza</b> › <b class="k">Modalità sviluppatore</b>, scorri in fondo e tocca
      <b class="k">Pair with siboot</b>. Inserisci il codice dell'iPhone e poi le 6 cifre. Quando risulta abbinato, torna in a-Shell mini.</li>
- <li>Accedi con l'Apple Account del passo 1: email, password e <b>codice di verifica</b>. Se l'account ha più team, scegli il tuo.</li>
+ <li>Accedi con il tuo Apple Account: email, password e <b>codice di verifica</b>. Se l'account ha più team, scegli il tuo.</li>
  <li>Solo la prima volta: <b class="k">Impostazioni</b> › <b class="k">Generali</b> › <b class="k">VPN e gestione dispositivi</b>,
      tocca l'account sotto <i>App sviluppatore</i> e poi <b class="k">Autorizza</b>.</li>
  <li>Tieni a-Shell mini <b>in primo piano</b> finché non ha finito: in background iOS lo ferma. Alla fine trovi l'icona di
@@ -384,7 +370,7 @@ apri a-Shell mini, scrivi <code>siboot</code> e reinstallalo o rinnovalo dalla s
     mini_home = phone('<div class="home">' + "".join(f"<div><i></i>App</div>" for _ in range(7))
                       + '<div><i style="background:#0B1020;outline:2px solid #FFB547">' + LOGO.replace('class="logo"', 'style="width:32px;height:32px"')
                       + '</i>Alba</div></div>', dark=True)
-    P.append(page(7, step(5, "Installa Alba",
+    P.append(page(5, step(4, "Installa Alba",
                           "SideInstaller scarica l'ultima versione di Alba e la installa. Il link è sempre lo stesso: punta sempre all'ultima versione.") + f"""
 <ol class="s">
  <li>Con <b>Loopback</b> acceso apri <b>SideInstaller</b> e accedi con lo stesso Apple Account.</li>
@@ -404,31 +390,6 @@ In SideInstaller scegli l'opzione per installare un <b>.ipa personale</b> («Cus
 e così risparmi uno dei 3 posti dell'account gratuito.</div>
 """))
 
-    # 8 · Passo 6 · Configura Alba
-    p_tag = phone(grp(row("Nessun tag registrato", "")) + '<span class="amber">+ Aggiungi tag</span>'
-                  + grp(row("Codice segreto", "•••• Copia"), hd="Da inserire in ogni automazione NFC"),
-                  "Tag", dark=True, caption="② Scheda Tag › Aggiungi tag: Alba mostra il codice segreto")
-    p_auto = phone('<div class="act">Quando: <i>NFC · Tag bagno</i><br>Esegui immediatamente</div>'
-                   '<div class="act hl"><b>Alba</b> · Spegni sveglia<br>Nome tag: <i>bagno</i><br>Codice segreto: <i>incollato</i></div>',
-                   "Automazione", "Comandi Rapidi", caption="③ Comandi Rapidi: automazione NFC con l'azione Spegni sveglia")
-    P.append(page(8, step(6, "Configura Alba",
-                          "Alba ti guida passo per passo. Ecco cosa fare al primo avvio.") + f"""
-<ol class="s">
- <li>Apri Alba e concedi il permesso <b>Sveglie</b> (obbligatorio) e le <b>notifiche</b> (servono anche per l'avviso di scadenza).</li>
- <li>Scheda <b class="k">Tag</b> › <b class="k">Aggiungi tag</b>. Dai un nome al tag: Alba mostra il <b>codice segreto</b> con i pulsanti per copiarlo.</li>
- <li>Crea l'automazione in <b>Comandi Rapidi</b>: <b class="k">Automazione</b> › <b class="k">+</b> › <b class="k">NFC</b> › <b class="k">Scansiona</b>,
-     avvicina il tag e dagli lo stesso nome. Scegli <b class="k">Esegui immediatamente</b> › <b class="k">Avanti</b> ›
-     <b class="k">Nuova automazione vuota</b> › <b class="k">Aggiungi azione</b>, cerca <b>Alba</b> e scegli <b>Spegni sveglia</b>.
-     Compila <b>Nome tag</b> e <b>Codice segreto</b> (incollato da Alba) e tocca <b class="k">Fine</b>.</li>
- <li>Torna in Alba e tocca <b class="k">Prova</b>: avvicinando il tag deve comparire «Funziona!».</li>
- <li>Imposta la <b>posizione di casa</b> e la tua prima sveglia. Poi fai una prova vera: una sveglia tra 5 minuti, spenta con il tag.</li>
-</ol>
-<div class="shots">{p_tag}{p_auto}</div>
-<div class="box warn"><b>Avevi già Alba installata in un altro modo?</b>La nuova Alba può comparire come seconda app.
-Configura e prova la nuova, poi nella <b>vecchia</b> spegni tutte le sveglie, elimina la sua automazione in Comandi Rapidi
-ed elimina la vecchia app. Altrimenti suonano tutte e due.</div>
-"""))
-
     # 9 · Passo 7 · Rinnovo automatico
     p_sc = phone('<div class="act hl"><b>Imposta VPN</b><br><i>Connetti</i> · <i>Loopback</i></div>'
                  '<div class="act hl"><b>Attendi</b> <i>3</i> secondi</div>'
@@ -436,8 +397,11 @@ ed elimina la vecchia app. Altrimenti suonano tutte e due.</div>
                  "Rinnova Alba", "Comandi", short=True, caption="① Il comando «Rinnova Alba» con tre azioni")
     p_au = phone(grp(row("Ora del giorno", "21:00"), row("Ripeti", "Ogni giorno"), row("Esegui immediatamente", "on", hl=True)),
                  "Nuova automazione", "Automazione", short=True, caption="② Automazione: ogni giorno, Esegui immediatamente")
-    P.append(page(9, step(7, "Rinnovo automatico ogni giorno",
+    P.append(page(6, step(5, "Rinnovo automatico ogni giorno",
                           "Con l'account gratuito Alba scade dopo 7 giorni. Questa automazione la rinnova ogni giorno, da sola.") + f"""
+<div class="box tip"><b>Prima: configura Alba</b>Apri Alba e configurala seguendo le sue istruzioni: permessi, scheda <b>Tag</b>
+(tag e automazione NFC), posizione di casa. Poi prova una sveglia tra 5 minuti. Avevi già Alba installata in un altro modo?
+Nella vecchia spegni le sveglie ed eliminala, altrimenti suonano tutte e due.</div>
 <h3>1 · Crea il comando «Rinnova Alba»</h3>
 <ol class="s">
  <li>Apri <b>Comandi Rapidi</b> › scheda <b class="k">Comandi</b> › <b class="k">+</b>. Chiamalo «Rinnova Alba».</li>
@@ -453,20 +417,18 @@ ed elimina la vecchia app. Altrimenti suonano tutte e due.</div>
 </ol>
 <div class="shots">{p_sc}{p_au}</div>
 <div class="box warn"><b>Controllo settimanale</b>Una volta a settimana apri SideInstaller con Loopback acceso e guarda i <b>giorni rimasti</b>
-di Alba e di SideInstaller. Anche Alba mostra la scadenza in <i>Impostazioni</i> e ti avvisa 2 giorni prima e il giorno prima
-(il messaggio parla di Sideloadly: con questo metodo vuol dire «rinnova da SideInstaller»).
-Se SideInstaller stesso sta per scadere, rinnovalo da a-Shell mini con <code>siboot</code> › <i>My apps</i>.</div>
-<div class="box info"><b>A mano</b>In qualsiasi momento: Loopback acceso, apri SideInstaller e rinnova. Oppure chiedi a Siri
-«Refresh my apps with SideInstaller».</div>
+di Alba e di SideInstaller. Anche Alba mostra la scadenza in <i>Impostazioni</i> e ti avvisa quando mancano davvero 2 giorni e poi 1 giorno.
+Se SideInstaller stesso sta per scadere, rinnovalo da a-Shell mini con <code>siboot</code> › <i>My apps</i>.
+A mano, in qualsiasi momento: Loopback acceso, apri SideInstaller e rinnova.</div>
 """))
 
     # 10 · Aggiornare e problemi comuni
-    P.append(page(10, """
+    P.append(page(7, """
 <div class="step"><span class="badge">↻</span><div><h2>Aggiornare Alba</h2>
 <p class="lead">Quando esce una nuova versione, il link è lo stesso: punta sempre all'ultima.</p></div></div>
 <ol class="s">
  <li>Loopback acceso, apri SideInstaller.</li>
- <li>Apri di nuovo <b>Installa Alba con un tocco</b> (pagina 7) e conferma.</li>
+ <li>Apri di nuovo <b>Installa Alba con un tocco</b> (pagina 5) e conferma.</li>
  <li>La nuova versione sostituisce la vecchia: <b>sveglie, tag e storico restano</b>, se usi sempre lo stesso Apple Account.</li>
 </ol>
 <div class="box danger"><b>Non cambiare Apple Account</b>Con un altro account Alba diventa un'app diversa: dati da rifare da zero.</div>
@@ -478,67 +440,76 @@ apri a-Shell mini, scrivi <code>siboot</code> e rinnova o reinstalla dalla sched
 <tr><td>Errori di connessione o «Loopback» che non risponde</td><td>Wi-Fi acceso, modalità aereo spenta, Loopback acceso in WireGuard, SideInstaller aperto.</td></tr>
 <tr><td>«Un'altra app risponde a WireGuard»</td><td>Una sola app alla volta usa il tunnel: chiudi SideStore o siboot dal multitasking.</td></tr>
 <tr><td>Bloccato su «Sign in» o «Sign the app»</td><td>Segnalato da diversi utenti a dicembre 2026. Riprova più tardi; se continua, chiedi nel Discord di SideInstaller.</td></tr>
-<tr><td>Dopo un aggiornamento o un ripristino di iOS non funziona più</td><td>L'abbinamento può scadere: ripeti il passo 4 dall'abbinamento.</td></tr>
-<tr><td>Non trovo «Modalità sviluppatore»</td><td>Compare al passo 4, quando siboot aspetta l'abbinamento (vedi passo 0).</td></tr>
-<tr><td>«A certificate already exists»</td><td>L'Apple Account è usato anche da un altro strumento: usa un account dedicato (passo 1).</td></tr>
+<tr><td>Dopo un aggiornamento o un ripristino di iOS non funziona più</td><td>L'abbinamento può scadere: ripeti il passo 3 dall'abbinamento.</td></tr>
+<tr><td>Non trovo «Modalità sviluppatore»</td><td>Compare al passo 3, quando siboot aspetta l'abbinamento (vedi passo 0).</td></tr>
+<tr><td>«A certificate already exists»</td><td>L'Apple Account è usato anche da un altro strumento (Sideloadly, SideStore…): usane uno diverso, solo per SideInstaller.</td></tr>
 <tr><td>Il tag non spegne la sveglia</td><td>Il tag funziona solo a telefono <b>sbloccato</b>: premi Stop, sblocca e avvicina il tag entro 60 secondi.
 Controlla in Alba con <b>Prova</b>.</td></tr>
 </table>
 <div class="qrs">""" + qr("discord", "Comunità ufficiale del progetto SideInstaller (in inglese)", small=True) + "</div>"))
 
-    # 11 · Android
-    P.append(page(11, """
-<div class="step"><span class="badge">A</span><div><h2>Hai un telefono Android?</h2>
-<p class="lead">Su Android basta un file: niente Apple Account, niente rinnovi, non scade mai. Serve Android 13 o successivo.</p></div></div>
-<div class="qrs">""" + qr("apk", "Il file di Alba per Android, sempre l'ultima versione") + """</div>
+    return P
+
+
+def build():
+    stampa(pagine_iphone(), PDF, "Installare Alba senza computer")
+    stampa(android(), PDF_ANDROID, "Installare Alba su Android")
+
+
+def android():
+    p_blocco = phone(grp(row("Blocco automatico", "off", hl=True, n=1),
+                         ft="Blocca le app che non vengono dal Galaxy Store o dal Play Store."),
+                     "Blocco automatico", "Sicurezza e privacy", short=True, android=True,
+                     caption="① Solo Samsung: Blocco automatico spento")
+    p_fonte = phone(grp(row("Consenti da questa fonte", "on", hl=True, n=3)), "Installa app sconosciute", "Chrome",
+                    short=True, android=True, caption="③ Consenti l'installazione per l'app che apre il file")
+    piede = "Alba · Installare su Android"
+    return [page(1, f"""
+<div class="testata">{LOGO}<div><div class="brandline">ALBA</div><h1 class="titolo">Installare Alba su Android</h1>
+<p class="lead" style="margin:0">Basta un file: niente computer, niente account, non scade mai. Aggiornata al 18 dicembre 2026.</p></div></div>
+<div class="cols tre">
+ <div class="card"><h3>Cosa ti serve</h3><ul>
+  <li>Un telefono con <b>Android 13</b> o successivo</li>
+  <li>Un <b>tag NFC</b> adesivo qualsiasi</li>
+  <li>Dieci minuti</li></ul></div>
+ <div style="flex:2 1 0;display:flex">{qr("apk", "Inquadra il QR o tocca il riquadro: scarica sempre l'ultima versione")}</div>
+</div>
+""" + step(1, "Scarica e installa", "Si fa una volta sola. Per aggiornare basta ripetere questi passi.") + f"""
 <div class="cols"><div><ol class="s">
- <li>Apri il link con il telefono Android: il file <b>Alba.apk</b> si scarica.</li>
- <li>Sui Samsung: <b class="k">Impostazioni</b> › <b class="k">Sicurezza e privacy</b> › <b class="k">Blocco automatico</b> deve essere <b>spento</b>,
-     altrimenti l'installazione viene bloccata. Puoi riaccenderlo dopo.</li>
- <li>Apri <b>Alba.apk</b> (dalle notifiche o da <i>Archivio</i> › <i>Download</i>) e consenti <b class="k">Installa app sconosciute</b> per l'app che lo apre.</li>
- <li>Tocca <b class="k">Installa</b>. Se Play Protect avvisa, scegli i dettagli e installa comunque: è normale per le app fuori dal Play Store.</li>
-</ol></div>""" + phone(grp(row("Consenti da questa fonte", "on", hl=True, n=3)), "Installa app sconosciute", "Chrome", short=True,
-                       caption="③ Consenti l'installazione per l'app che apre il file") + """</div>
-<h3>Primo avvio</h3>
+ <li>Solo sui <b>Samsung</b>: <b class="k">Impostazioni</b> › <b class="k">Sicurezza e privacy</b> › <b class="k">Blocco automatico</b>
+     deve essere <b>spento</b>. Puoi riaccenderlo dopo l'installazione.</li>
+ <li>Apri il link del QR: il file <b>Alba.apk</b> si scarica.</li>
+ <li>Apri <b>Alba.apk</b> dalla notifica del download e consenti <b class="k">Installa app sconosciute</b>.</li>
+ <li>Tocca <b class="k">Installa</b>. Se Play Protect avvisa, tocca <b class="k">Installa comunque</b>.</li>
+</ol></div><div class="shots piccoli2" style="flex:none;margin:0">{p_blocco}{p_fonte}</div></div>
+""" + step(2, "Configura Alba", "Alba ti dice cosa manca: quando tutto è a posto, sei pronto.") + """
 <ol class="s">
- <li>Consenti le <b>notifiche</b>. In <b class="k">Impostazioni</b> › <b class="k">Telefono</b> di Alba tutte le righe devono dire «✓ a posto»:
-     tocca quelle rosse (notifiche a schermo intero, batteria senza restrizioni, NFC attivo).</li>
- <li>In Android: <i>Batteria › Limiti utilizzo in background › App mai in sospensione</i>, aggiungi Alba.</li>
- <li>Scheda <b class="k">Tag</b> › <b class="k">Aggiungi</b>: dai un nome e appoggia il tag al centro del retro del telefono. Poi <b class="k">Prova</b>.</li>
+ <li>Apri Alba e consenti le <b>notifiche</b>.</li>
+ <li>In <b class="k">Impostazioni</b> › <b class="k">Telefono</b> di Alba tutte le righe devono dire «✓ a posto»: tocca quelle rosse.</li>
+ <li>Scheda <b class="k">Tag</b> › <b class="k">Aggiungi</b>: dai un nome e appoggia il tag al centro del retro del telefono. Poi tocca <b class="k">Prova</b>.</li>
 </ol>
-<div class="box tip"><b>Aggiornare</b>Scarica di nuovo il file dallo stesso link e installalo sopra: sveglie, tag e storico restano.</div>
 <div class="box warn"><b>Non usare mai «Arresto forzato» su Alba</b>Cancella le sveglie programmate. Chiuderla dal multitasking invece va bene.</div>
-"""))
+""", piede=piede)]
 
-    # 12 · Tutti i link
-    P.append(page(12, """
-<div class="step"><span class="badge">🔗</span><div><h2>Tutti i link</h2>
-<p class="lead">Inquadra il QR oppure scrivi l'indirizzo. Toccando un riquadro nel PDF si apre il link.</p></div></div>
-<div class="qrs">""" + "".join(qr(k, small=True) for k in
-                                ["alba1tap", "ipa", "apk", "wireguard", "ashell", "loopback", "install", "account", "discord", "guida"])
-                  + """</div>
-<p class="ill">SideInstaller, siboot, WireGuard e a-Shell sono progetti indipendenti, non collegati ad Alba né ad Apple.
-Apple, iPhone e iOS sono marchi di Apple Inc.</p>
-"""))
 
-    doc = f'<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Installare Alba senza computer</title><style>{CSS}</style></head><body>{"".join(P)}</body></html>'
+def stampa(pagine, pdf, titolo):
+    doc = f'<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>{titolo}</title><style>{CSS}</style></head><body>{"".join(pagine)}</body></html>'
     tmp = pathlib.Path(tempfile.gettempdir()) / "alba-guida"
     tmp.mkdir(exist_ok=True)
     src = tmp / "guida.html"
     src.write_text(doc, encoding="utf-8")
-    PDF.unlink(missing_ok=True)
+    pdf.unlink(missing_ok=True)
     # profilo separato: senza, un Edge già aperto riceve il comando; il lanciatore esce subito, quindi si aspetta il file
     subprocess.run([str(EDGE), "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={tmp / 'profilo'}",
-                    f"--print-to-pdf={PDF}", src.as_uri()], check=True, timeout=120)
+                    f"--print-to-pdf={pdf}", src.as_uri()], check=True, timeout=120)
     for _ in range(120):
         time.sleep(0.5)
-        if PDF.exists() and PDF.stat().st_size > 0:
+        if pdf.exists() and pdf.stat().st_size > 0:
             time.sleep(1)
             break
     else:
-        raise SystemExit("Edge non ha scritto il PDF")
-    print("Scritto", PDF)
-
+        raise SystemExit(f"Edge non ha scritto {pdf.name}")
+    print("Scritto", pdf)
 
 if __name__ == "__main__":
     build()

@@ -18,7 +18,7 @@ enum Costanti {
     static let creditiIniziali = 1
     static let ricaricaOgni: TimeInterval = 7 * 86400
     static let raggioCasa = 150.0                        // metri
-    static let attesaCasa: TimeInterval = 12 * 3600      // una nuova posizione di casa vale dopo 12 ore
+    static let attesaCasa: TimeInterval = 12 * 3600      // una nuova posizione di casa vale dopo 12 ore (la prima subito)
     static let tolleranzaOrologio: TimeInterval = 300    // differenze minori non contano come "orologio indietro"
     static let mattineProgrammate = 2
     static let giorniOrizzonte = 8
@@ -333,10 +333,14 @@ enum Regole {
         return imp.casaPrecedente
     }
 
-    /// Nuova posizione di casa: vale tra 12 ore (così non la si sposta la sera per spegnere gratis la mattina dopo).
-    static func impostaCasa(_ imp: inout Impostazioni, latitudine: Double, longitudine: Double, ora: Date) {
+    /// Nuova posizione di casa: la prima vale subito, le altre tra 12 ore (così non la si sposta la sera
+    /// per spegnere gratis la mattina dopo). Restituisce da quando vale.
+    @discardableResult
+    static func impostaCasa(_ imp: inout Impostazioni, latitudine: Double, longitudine: Double, ora: Date) -> Date {
+        let dal = imp.casa == nil ? ora : ora.addingTimeInterval(Costanti.attesaCasa)
         imp.casaPrecedente = casaInVigore(imp, ora: ora)
-        imp.casa = Casa(latitudine: latitudine, longitudine: longitudine, dal: ora.addingTimeInterval(Costanti.attesaCasa))
+        imp.casa = Casa(latitudine: latitudine, longitudine: longitudine, dal: dal)
+        return dal
     }
 
     /// Distanza in metri tra due punti (formula dell'emisenoverso).
@@ -390,5 +394,23 @@ enum Regole {
         let plist = dati.subdata(in: inizio.lowerBound..<fine.upperBound)
         let radice = try? PropertyListSerialization.propertyList(from: plist, options: [], format: nil)
         return (radice as? [String: Any])?["ExpirationDate"] as? Date
+    }
+
+    /// Avviso da mandare dopo un controllo fresco della scadenza: 2 (mancano 2 giorni o meno), 1 (un giorno o meno),
+    /// nil se non serve o se quello stesso avviso (o uno più urgente) è già partito per questa scadenza.
+    static func avvisoScadenza(scadenza: Date, ora: Date, giaInviato: Int?) -> Int? {
+        let resta = scadenza.timeIntervalSince(ora)
+        guard resta > 0, resta <= 2 * 86400 else { return nil }
+        let livello = resta <= 86400 ? 1 : 2
+        return livello < (giaInviato ?? 3) ? livello : nil
+    }
+
+    /// Quando consegnarlo: subito tra le 9 e le 21, altrimenti alle 9; mai dopo un'ora prima della scadenza.
+    static func orarioAvvisoScadenza(ora: Date, scadenza: Date, calendario cal: Calendar = .current) -> Date {
+        let h = cal.component(.hour, from: ora)
+        if (9..<21).contains(h) { return ora }
+        var nove = cal.date(bySettingHour: 9, minute: 0, second: 0, of: ora) ?? ora
+        if nove <= ora { nove = cal.date(byAdding: .day, value: 1, to: nove) ?? ora }
+        return min(nove, max(ora, scadenza.addingTimeInterval(-3600)))
     }
 }

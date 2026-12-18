@@ -34,7 +34,7 @@ data class Impostazioni(
     val test: ParametriTest = ParametriTest(),
     /** Suono dei 15 minuti di progressiva (nome di Suoneria). null = «Alba». */
     val suonoProgressiva: String? = null,
-    /** Posizione di casa: ogni modifica vale dopo 12 ore, fino ad allora vale la precedente. */
+    /** Posizione di casa: la prima vale subito, ogni modifica dopo 12 ore; fino ad allora vale la precedente. */
     val casa: Casa? = null,
     val casaPrecedente: Casa? = null,
 ) {

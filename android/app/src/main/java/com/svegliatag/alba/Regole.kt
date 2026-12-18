@@ -37,7 +37,7 @@ object Costanti {
     const val CREDITI_INIZIALI = 1
     const val RICARICA_OGNI = 7 * GIORNO
     const val RAGGIO_CASA = 150.0                      // metri
-    const val ATTESA_CASA = 12 * ORA                   // una nuova posizione di casa vale dopo 12 ore
+    const val ATTESA_CASA = 12 * ORA                   // una nuova posizione di casa vale dopo 12 ore (la prima subito)
     const val TOLLERANZA_OROLOGIO = 5 * MINUTO         // differenze minori non contano come "orologio indietro"
     const val MATTINE_PROGRAMMATE = 2
     const val GIORNI_ORIZZONTE = 8
@@ -284,10 +284,10 @@ object Regole {
         return imp.casaPrecedente
     }
 
-    /** Nuova posizione di casa: vale tra 12 ore (così non la si sposta la sera per spegnere gratis la mattina dopo). */
+    /** Nuova posizione di casa: la prima vale subito, le altre tra 12 ore (così non la si sposta la sera per spegnere gratis la mattina dopo). */
     fun impostaCasa(imp: Impostazioni, latitudine: Double, longitudine: Double, ora: Long): Impostazioni =
         imp.copy(casaPrecedente = casaInVigore(imp, ora),
-                 casa = Casa(latitudine, longitudine, ora + Costanti.ATTESA_CASA))
+                 casa = Casa(latitudine, longitudine, if (imp.casa == null) ora else ora + Costanti.ATTESA_CASA))
 
     /** Distanza in metri tra due punti (formula dell'emisenoverso). */
     fun distanza(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {

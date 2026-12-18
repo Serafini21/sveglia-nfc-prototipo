@@ -337,7 +337,7 @@ fun condividiLog(activity: MainActivity) {
     activity.startActivity(Intent.createChooser(invia, "Esporta log"))
 }
 
-/** Salva la posizione attuale come casa. Vale dopo 12 ore: fino ad allora resta quella di prima. */
+/** Salva la posizione attuale come casa. La prima vale subito, le altre dopo 12 ore: fino ad allora resta quella di prima. */
 @Composable
 fun ImpostaCasaView() {
     val nav = LocalNav.current
@@ -361,14 +361,20 @@ fun ImpostaCasaView() {
             val p = posizione ?: return@PulsantePrincipale
             val t = adesso()
             StatoUI.esegui({
-                Store.modifica { it.copy(impostazioni = Regole.impostaCasa(it.impostazioni, p.latitude, p.longitude, t)) }
-                val dal = t + Costanti.ATTESA_CASA
+                var dal = t
+                Store.modifica {
+                    val imp = Regole.impostaCasa(it.impostazioni, p.latitude, p.longitude, t)
+                    dal = imp.casa!!.dal
+                    it.copy(impostazioni = imp)
+                }
                 // senza coordinate nel log: il log si condivide
                 EventLog.scrivi("POSIZIONE DI CASA impostata (± ${p.incertezza.toInt()} m), vale dal ${EventLog.data(dal)}")
                 Risposta(true, "Casa salvata: vale dal ${Formati.giornoBreve(dal)} alle ${Formati.ora(dal)}")
             }) { nav.chiudi() }
         }
-        Text("Fallo da casa. La nuova posizione vale dopo 12 ore: fino ad allora resta quella di prima.", style = inter(13, colore = Tema.testo2))
+        val primaCasa = Store.dati.value.impostazioni.casa == null
+        Text(if (primaCasa) "Fallo da casa. La prima posizione vale subito."
+             else "Fallo da casa. La nuova posizione vale dopo 12 ore: fino ad allora resta quella di prima.", style = inter(13, colore = Tema.testo2))
     }
 }
 

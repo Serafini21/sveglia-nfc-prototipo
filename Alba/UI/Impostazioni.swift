@@ -12,7 +12,7 @@ struct ImpostazioniView: View {
 
     private var scadenza: String {
         guard let s = stato.scadenza else { return "Scadenza sconosciuta" }
-        if s < Date() { return "Scaduta: reinstallala" }
+        if s < Date() { return "Scaduta: rinnovala" }
         let giorni = Int((s.timeIntervalSinceNow / 86400).rounded(.up))
         return "Scade tra \(giorni) \(giorni == 1 ? "giorno" : "giorni") · \(Formati.giornoBreve(s))"
     }
@@ -48,10 +48,11 @@ struct ImpostazioniView: View {
                 Section("App") {
                     Label(scadenza, systemImage: "clock.badge.exclamationmark")
                     LabeledContent("Promemoria scadenza", value: testoNotifiche)
-                    if notifiche == .notDetermined, let s = stato.scadenza {
+                    if notifiche == .notDetermined {
                         Button("Attiva i promemoria") {
                             Task {
-                                await Scadenza.programmaPromemoria(scadenza: s)
+                                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                                await Scadenza.controlla("promemoria attivati")
                                 notifiche = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                             }
                         }
@@ -233,7 +234,7 @@ struct LogView: View {
     }
 }
 
-/// Salva la posizione attuale come casa. Vale dopo 12 ore: fino ad allora resta quella di prima.
+/// Salva la posizione attuale come casa. La prima vale subito, le altre dopo 12 ore: fino ad allora resta quella di prima.
 struct ImpostaCasaView: View {
     @EnvironmentObject var stato: StatoApp
     @Environment(\.dismiss) private var chiudi
@@ -259,7 +260,7 @@ struct ImpostaCasaView: View {
                 Button("Salva questa posizione come casa") { salva() }
                     .disabled(!precisa)
             } footer: {
-                Text("Fallo da casa. La nuova posizione vale dopo 12 ore: fino ad allora resta quella di prima.")
+                Text(stato.dati.impostazioni.casa == nil ? "Fallo da casa. La prima posizione vale subito." : "Fallo da casa. La nuova posizione vale dopo 12 ore: fino ad allora resta quella di prima.")
             }
             .listRowBackground(Tema.superficie)
         }
@@ -277,8 +278,7 @@ struct ImpostaCasaView: View {
         guard let p = posizione else { return }
         let ora = Date(), lat = p.coordinate.latitude, lon = p.coordinate.longitude
         Task {
-            await Store.shared.modifica { Regole.impostaCasa(&$0.impostazioni, latitudine: lat, longitudine: lon, ora: ora) }
-            let dal = ora.addingTimeInterval(Costanti.attesaCasa)
+            let dal = await Store.shared.modifica { Regole.impostaCasa(&$0.impostazioni, latitudine: lat, longitudine: lon, ora: ora) }
             // senza coordinate nel log: il log si condivide
             EventLog.scrivi("POSIZIONE DI CASA impostata (± \(Int(p.horizontalAccuracy)) m), vale dal \(EventLog.data(dal))")
             stato.avvisa("Casa salvata: vale dal \(Formati.giornoBreve(dal)) alle \(Formati.ora(dal))")

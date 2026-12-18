@@ -403,7 +403,7 @@ struct AvvisiHome: View {
             avviso(testo, pulsante: "OK") { Task { await AlarmEngine.shared.chiudiAvviso() } }
         }
         if let s = stato.scadenza, s.timeIntervalSinceNow < 2 * 86400 {
-            avviso(s < Date() ? "Alba è scaduta: reinstallala." : "Alba scade \(Formati.quando(s)): reinstallala.", pulsante: nil) {}
+            avviso(s < Date() ? "Alba è scaduta: rinnovala." : "Alba scade \(Formati.quando(s)): rinnovala.", pulsante: nil) {}
         }
         if stato.caricato && stato.dati.tag.isEmpty {
             avviso("Nessun tag: aggiungine uno nella scheda Tag.", pulsante: nil) {}

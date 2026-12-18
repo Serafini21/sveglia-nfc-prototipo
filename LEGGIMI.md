@@ -12,7 +12,7 @@ Questa cartella è il progetto «Alba», cioè la sveglia che si spegne con il t
 | `docs/PASSAGGIO_CHAT.md` | Il riassunto da dare a una chat nuova per riprendere il lavoro. |
 | `Alba.ipa` | L'app da installare con Sideloadly. Esiste solo su questo PC; la versione nuova si scarica da GitHub. |
 | `android/README.md` | La versione Android (Galaxy S23): installazione, impostazioni del telefono, differenze dall'iPhone. |
-| `guida/` | Come installare Alba senza computer (iPhone con iOS 27+) e i link fissi all'ultima versione. Il PDF con i QR si rigenera con `scripts/genera_guida.py`. |
+| `guida/` | Come installare Alba senza computer (iPhone con iOS 27+) e i link fissi all'ultima versione. Le guide PDF con i QR (iPhone e Android) si rigenerano con `scripts/genera_guida.py`. |
 
 ## Il codice (non serve aprirlo)
 

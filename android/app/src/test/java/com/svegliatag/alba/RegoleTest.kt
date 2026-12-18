@@ -144,7 +144,7 @@ class RegoleTest {
     @Test fun posizioneDiCasa() {
         assertEquals("0,001° di latitudine ≈ 111 m", 111.2, Regole.distanza(45.0, 9.0, 45.001, 9.0), 1.0)
         var imp = Regole.impostaCasa(Impostazioni(), 45.0, 9.0, data(19, 20, 0))
-        assertNull("la prima casa non vale prima di 12 ore", Regole.casaInVigore(imp, data(20, 7, 59)))
+        assertEquals("la prima casa vale subito", 45.0, Regole.casaInVigore(imp, data(19, 20, 0))!!.latitudine, 0.0)
         val prima = Regole.casaInVigore(imp, data(20, 8, 0))
         assertEquals("dopo 12 ore vale", 45.0, prima!!.latitudine, 0.0)
         imp = Regole.impostaCasa(imp, 46.0, 9.0, data(21, 22, 0))

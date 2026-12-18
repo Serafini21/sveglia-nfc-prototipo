@@ -289,7 +289,7 @@ do {
     verifica(abs(d - 111.2) < 1, "0,001° di latitudine ≈ 111 m (\(d))")
     var imp = Impostazioni()
     Regole.impostaCasa(&imp, latitudine: 45, longitudine: 9, ora: data(19, 20, 0))
-    verifica(Regole.casaInVigore(imp, ora: data(20, 7, 59)) == nil, "la prima casa non vale prima di 12 ore")
+    verifica(Regole.casaInVigore(imp, ora: data(19, 20, 0))?.latitudine == 45, "la prima casa vale subito")
     let prima = Regole.casaInVigore(imp, ora: data(20, 8, 0))
     verifica(prima?.latitudine == 45, "dopo 12 ore vale")
     Regole.impostaCasa(&imp, latitudine: 46, longitudine: 9, ora: data(21, 22, 0))
@@ -326,6 +326,20 @@ do {
     let attesa = ISO8601DateFormatter().date(from: "2026-11-25T10:00:00Z")
     verifica(Regole.scadenza(profilo: profilo) == attesa, "ExpirationDate letta dal profilo")
     verifica(Regole.scadenza(profilo: Data("niente".utf8)) == nil, "profilo illeggibile: nil")
+
+    // Avviso di scadenza solo dopo un controllo: 14/12, rinnovata alle 17:02 ma l'avviso delle 20:00 era già programmato
+    let scade = data(21, 17, 2)
+    verifica(Regole.avvisoScadenza(scadenza: scade, ora: data(18, 12, 0), giaInviato: nil) == nil, "3 giorni prima: niente")
+    verifica(Regole.avvisoScadenza(scadenza: scade, ora: data(19, 18, 0), giaInviato: nil) == 2, "meno di 2 giorni: avviso 2")
+    verifica(Regole.avvisoScadenza(scadenza: scade, ora: data(19, 20, 0), giaInviato: 2) == nil, "avviso 2 già partito: niente")
+    verifica(Regole.avvisoScadenza(scadenza: scade, ora: data(20, 18, 0), giaInviato: 2) == 1, "meno di un giorno: avviso 1")
+    verifica(Regole.avvisoScadenza(scadenza: scade, ora: data(20, 18, 0), giaInviato: nil) == 1, "controllo saltato: subito l'avviso 1")
+    verifica(Regole.avvisoScadenza(scadenza: scade, ora: data(21, 18, 0), giaInviato: nil) == nil, "già scaduta: niente")
+    verifica(Regole.orarioAvvisoScadenza(ora: data(19, 18, 0), scadenza: scade, calendario: cal) == data(19, 18, 0), "di giorno: subito")
+    verifica(Regole.orarioAvvisoScadenza(ora: data(20, 1, 30), scadenza: scade, calendario: cal) == data(20, 9, 0), "di notte: alle 9")
+    verifica(Regole.orarioAvvisoScadenza(ora: data(19, 22, 0), scadenza: scade, calendario: cal) == data(20, 9, 0), "dopo le 21: alle 9 del giorno dopo")
+    verifica(Regole.orarioAvvisoScadenza(ora: data(21, 6, 0), scadenza: data(21, 8, 0), calendario: cal) == data(21, 7, 0),
+             "scade prima delle 9: un'ora prima")
 }
 
 print("Test delle regole: \(totali - falliti)/\(totali) superati")

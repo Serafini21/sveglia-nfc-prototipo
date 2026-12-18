@@ -19,6 +19,7 @@ struct SpegniConTagIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let r = await AlarmEngine.shared.spegniConTag(nome: nomeTag, codice: codice)
+        _ = await Scadenza.controlla("tag") // controllo quotidiano sicuro: il tag si passa ogni mattina
         return .result(dialog: "\(r.messaggio)")
     }
 }

@@ -20,14 +20,14 @@ Le modifiche ai soli file `.md` non avviano la build. Si può avviare anche a ma
 Link fissi, aggiornati da soli a ogni build (release **ultima**):
 [Alba.ipa](https://github.com/Serafini21/sveglia-nfc-prototipo/releases/download/ultima/Alba.ipa) (iPhone) ·
 [Alba.apk](https://github.com/Serafini21/sveglia-nfc-prototipo/releases/download/ultima/Alba.apk) (Android).
-Installare su iPhone **senza computer** (iOS 27+): [guida/](guida/) e [PDF con QR](guida/Guida-installazione-Alba.pdf).
+Installare su iPhone **senza computer** (iOS 27+): [guida/](guida/) e [PDF con QR](guida/Guida-installazione-Alba.pdf). Android: [guida in PDF](guida/Guida-installazione-Alba-Android.pdf).
 
 ## Installazione e aggiornamento (Windows)
 
 1. Apri la build più recente con il pallino verde, scarica l'artifact **Alba-ipa** ed estrai `Alba.ipa`.
 2. Collega l'iPhone con il cavo e sbloccalo. In **Sideloadly** trascina `Alba.ipa`, usa sempre lo **stesso Apple ID** e premi **Start**.
 3. Alla prima installazione autorizza il profilo in *Impostazioni › Generali › VPN e gestione dispositivi*. Serve anche la **Modalità sviluppatore** attiva.
-4. Reinstalla almeno ogni 6 giorni, anche senza modifiche: con l'Apple ID gratuito l'app scade dopo 7. Alba mostra la scadenza in *Impostazioni* e manda un promemoria 2 giorni prima e il giorno prima.
+4. Reinstalla almeno ogni 6 giorni, anche senza modifiche: con l'Apple ID gratuito l'app scade dopo 7. Alba mostra la scadenza in *Impostazioni* e manda un avviso quando mancano 2 giorni e poi 1 giorno, solo dopo aver ricontrollato (a ogni apertura e in background circa ogni giorno) che non sia già stata rinnovata.
 
 Il Bundle ID è `com.svegliatag.alba` e **non va mai cambiato**: cambiarlo cancellerebbe tutti i dati e consumerebbe uno dei 10 App ID settimanali. Reinstallando sopra la versione precedente, dati e log restano.
 

@@ -1,6 +1,7 @@
 import AlarmKit
 import SwiftUI
 import UIKit
+import UserNotifications
 
 @main
 struct AlbaApp: App {
@@ -17,6 +18,9 @@ struct AlbaApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Tema.ambra)
                 .font(.inter(16))
+        }
+        .backgroundTask(.appRefresh(Scadenza.compito)) {
+            _ = await Scadenza.controlla("controllo in background")
         }
     }
 }
@@ -78,16 +82,15 @@ final class StatoApp: ObservableObject {
             autorizzazione = await AlarmEngine.shared.chiediAutorizzazione()
         }
         await Guardiano.chiediPermessoMusica()
+        // notifiche: promemoria «Vado a letto», Alba chiusa, scadenza
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
         await attiva()
-        if let s = Scadenza.leggi() {
-            scadenza = s
-            await Scadenza.programmaPromemoria(scadenza: s)
-        }
     }
 
     func attiva() async {
         await AlarmEngine.shared.riallinea("app aperta")
         aggiornaSchermata()
+        scadenza = await Scadenza.controlla("app aperta")
     }
 
     /// Mostra "Sveglia in corso" durante una mattina, "Risveglio riuscito" dopo il tag.
